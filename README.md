@@ -36,7 +36,20 @@ npm run reset -w apps/mock-portal   # restore seeded demo state
 ```
 - Login: policy `KHI-2026-448812`, password from `PORTAL_PASSWORD` (default `sandbox-demo`).
 - Back office: `/backoffice?key=demo` (key from `BACKOFFICE_KEY`).
-- Flow: login → My Claims → CLM-DEMO-RH-001 → Respond → acknowledgement → back office "Mark query resolved".
+- Flow: login → My Claims → CLM-DEMO-RH-001 → Respond → acknowledgement → back office "Mark query resolved". "Reset demo data" in the back office restores the seed.
+- Storage: a JSON file and `data/uploads/` locally; Upstash Redis when `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`_TOKEN`) are set.
+
+**Deploying to Vercel** (TinyFish runs in the cloud, so the portal must be public):
+1. Import the GitHub repo in Vercel, set **Root Directory** to `apps/mock-portal`, and leave the framework preset as "Other".
+2. In the project's **Storage** tab, add an Upstash Redis database and connect it. This sets the `KV_REST_API_*` variables.
+3. Under **Environment Variables**, set `PORTAL_PASSWORD`, `BACKOFFICE_KEY` and `SESSION_SECRET`.
+4. Deploy, then put the URL in `apps/server/.env` as `PORTAL_URL`.
+
+### TinyFish upload spike
+```bash
+npm run spike -w apps/server -- https://<portal-url>
+```
+A TinyFish remote browser, driven by Playwright over CDP, logs in to the portal, attaches `fixtures/itemised_final_bill.pdf` from memory, submits, and checks the acknowledgement lists the file at the right size. A screenshot goes to `apps/server/tmp/`.
 
 ### Raahat server
 ```bash

@@ -6,6 +6,7 @@ dist/
 
 # runtime data (never commit uploaded documents or local databases)
 apps/server/uploads/
+apps/server/tmp/
 apps/server/*.db
 apps/mock-portal/data/uploads/
 apps/mock-portal/data/state.json

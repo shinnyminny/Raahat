@@ -1,0 +1,139 @@
+// Kavach Health Insurance: fictional sandbox insurer portal used for the Raahat demo.
+// Exported as an Express app so it runs both locally (dev-server.js) and on Vercel (api/index.js).
+import crypto from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import cookieSession from "cookie-session";
+import express from "express";
+import multer from "multer";
+import { findQuery, load, readUpload, reset, save, saveUpload } from "./store.js";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PORTAL_PASSWORD = process.env.PORTAL_PASSWORD || "sandbox-demo";
+const BACKOFFICE_KEY = process.env.BACKOFFICE_KEY || "demo";
+
+const app = express();
+app.set("view engine", "ejs");
+app.set("views", path.join(root, "views"));
+app.set("trust proxy", 1);
+app.use(express.urlencoded({ extended: false }));
+app.use("/static", express.static(path.join(root, "public")));
+app.use(
+  cookieSession({
+    name: "kavach_session",
+    keys: [process.env.SESSION_SECRET || "kavach-sandbox"],
+    maxAge: 30 * 60 * 1000,
+    sameSite: "lax",
+  })
+);
+
+// Vercel caps request bodies at 4.5 MB, so files are held in memory and limited to 4 MB.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 5 } });
+
+// Wraps async handlers so rejected promises reach Express's error handler.
+const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+const requireLogin = (req, res, next) => (req.session?.policyNo ? next() : res.redirect("/login"));
+
+app.get("/", (_req, res) => res.render("home"));
+
+app.get("/login", (_req, res) => res.render("login", { error: null }));
+
+app.post("/login", h(async (req, res) => {
+  const { policyNo, password } = req.body;
+  if (policyNo?.trim() === (await load()).policy.policyNo && password === PORTAL_PASSWORD) {
+    req.session.policyNo = policyNo.trim();
+    return res.redirect("/dashboard");
+  }
+  res.status(401).render("login", { error: "Invalid policy number or password." });
+}));
+
+app.post("/logout", (req, res) => {
+  req.session = null;
+  res.redirect("/");
+});
+
+app.get("/dashboard", requireLogin, h(async (_req, res) => {
+  const state = await load();
+  res.render("dashboard", { policy: state.policy, claims: state.claims });
+}));
+
+app.get("/claims/:id", requireLogin, h(async (req, res) => {
+  const claim = (await load()).claims.find((c) => c.id === req.params.id);
+  if (!claim) return res.status(404).send("Claim not found");
+  res.render("claim", { claim });
+}));
+
+app.get("/claims/:id/queries/:qid/respond", requireLogin, h(async (req, res) => {
+  const { claim, query } = findQuery(await load(), req.params.id, req.params.qid);
+  if (!query) return res.status(404).send("Query not found");
+  res.render("respond", { claim, query, error: null });
+}));
+
+app.post("/claims/:id/queries/:qid/respond", requireLogin, upload.array("documents"), h(async (req, res) => {
+  const state = await load();
+  const { claim, query } = findQuery(state, req.params.id, req.params.qid);
+  if (!query) return res.status(404).send("Query not found");
+  if (!req.files?.length) {
+    return res.status(400).render("respond", { claim, query, error: "Please attach at least one document." });
+  }
+  const files = [];
+  for (const f of req.files) {
+    files.push({ name: f.originalname, size: f.size, storedAs: await saveUpload(f.buffer) });
+  }
+  const response = {
+    ackNo: `ACK-KHI-2026-${crypto.randomInt(100000, 999999)}`,
+    submittedAt: new Date().toISOString(),
+    remarks: (req.body.remarks || "").slice(0, 500),
+    files,
+  };
+  query.responses.push(response);
+  query.status = "Responded - Under review";
+  await save(state);
+  res.redirect(`/claims/${claim.id}/queries/${query.id}/ack/${response.ackNo}`);
+}));
+
+app.get("/claims/:id/queries/:qid/ack/:ackNo", requireLogin, h(async (req, res) => {
+  const { claim, query } = findQuery(await load(), req.params.id, req.params.qid);
+  const response = query?.responses.find((r) => r.ackNo === req.params.ackNo);
+  if (!response) return res.status(404).send("Acknowledgement not found");
+  res.render("ack", { claim, query, response });
+}));
+
+// Insurer back office (demo only): the "reviewer" clears a query live during the demo.
+const requireKey = (req, res, next) => (req.query.key === BACKOFFICE_KEY ? next() : res.status(403).send("Forbidden"));
+const backToOffice = (req, res) => res.redirect(`/backoffice?key=${encodeURIComponent(req.query.key)}`);
+
+app.get("/backoffice", requireKey, h(async (req, res) => {
+  const items = (await load()).claims.flatMap((claim) => claim.queries.map((query) => ({ claim, query })));
+  res.render("backoffice", { items, key: req.query.key });
+}));
+
+app.post("/backoffice/claims/:id/queries/:qid/resolve", requireKey, h(async (req, res) => {
+  const state = await load();
+  const { claim, query } = findQuery(state, req.params.id, req.params.qid);
+  if (!query) return res.status(404).send("Query not found");
+  query.status = "Resolved";
+  query.resolvedAt = new Date().toISOString();
+  claim.status = "Under review";
+  await save(state);
+  backToOffice(req, res);
+}));
+
+app.post("/backoffice/reset", requireKey, h(async (req, res) => {
+  await reset();
+  backToOffice(req, res);
+}));
+
+app.get("/backoffice/uploads/:file", requireKey, h(async (req, res) => {
+  const file = await readUpload(req.params.file);
+  if (!file) return res.status(404).send("File not found");
+  res.type(req.query.type === "jpg" ? "image/jpeg" : "application/pdf").send(file);
+}));
+
+app.use((err, _req, res, _next) => {
+  console.error(err);
+  res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 500).send(err.code === "LIMIT_FILE_SIZE" ? "File too large (max 4 MB)." : "Something went wrong.");
+});
+
+export default app;

@@ -1,5 +1,8 @@
 <%- include('partials/header', { title: 'Back office' }) %>
 <h1>Insurer back office (demo)</h1>
+<form method="post" action="/backoffice/reset?key=<%= key %>" class="toolbar">
+  <button type="submit" class="secondary">Reset demo data</button>
+</form>
 <table>
   <thead><tr><th>Claim</th><th>Query</th><th>Status</th><th>Uploaded files</th><th>Action</th></tr></thead>
   <tbody>

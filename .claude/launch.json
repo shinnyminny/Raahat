@@ -8,6 +8,12 @@
       "port": 5000
     },
     {
+      "name": "kavach-portal",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:portal"],
+      "port": 4000
+    },
+    {
       "name": "raahat-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:web"],
