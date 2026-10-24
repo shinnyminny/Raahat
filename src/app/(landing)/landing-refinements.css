@@ -1,0 +1,58 @@
+/* Keep essential evidence, control and connector labels readable on a projector or phone. */
+@media screen {
+  .prototype-pill { font-size: 10px; letter-spacing: .7px; }
+  .complete-case-workspace .step-kicker { font-size: 10px; line-height: 1.8; }
+  .complete-case-workspace .status-badge,
+  .presentation-mode .overview-requirement .status-badge { font-size: 10px; line-height: 1.6; white-space: normal; }
+  .complete-case-workspace .button { min-height: 42px; font-size: 12px; white-space: normal; }
+  .complete-case-nav > button { min-height: 44px; }
+  .complete-case-workspace .icon-button { min-width: 32px; min-height: 32px; }
+  .complete-case-workspace .text-link { font-size: 12px; line-height: 1.7; }
+  .overview-person-tag, .synthetic-mark { font-size: 10px; line-height: 1.7; letter-spacing: .4px; }
+  .readiness-heading > span { font-size: 10px; line-height: 1.7; }
+  .readiness-count > span, .readiness-legend > span { font-size: 11px; }
+  .readiness-card > p { font-size: 11px !important; line-height: 1.8; }
+  .viewer-titlebar p, .viewer-footnote { font-size: 11px; overflow-wrap: anywhere; }
+  .viewer-modes > button { font-size: 11px; min-height: 36px; }
+  .viewer-pagination select { font-size: 11px !important; min-height: 36px; }
+  .viewer-pagination > span { font-size: 11px; }
+  .viewer-footnote { flex-wrap: wrap; }
+  .viewer-footnote > span:not(.synthetic-mark) { flex: 1 1 180px; }
+  .viewer-warnings strong, .viewer-warnings p { font-size: 12px; }
+  .vault-file small, .document-metadata span { font-size: 10px; line-height: 1.8; }
+  .vault-file strong { overflow-wrap: anywhere; }
+  .complete-case-workspace .query-editor-footer > span,
+  .complete-case-workspace .task-footnote,
+  .complete-case-workspace .task-status-note,
+  .complete-case-workspace .packet-response-footer > span,
+  .complete-case-workspace .packet-approval-footnote { font-size: 11px !important; line-height: 1.8; }
+  .draft-label > span, .task-query-excerpt > span,
+  .real-acknowledgement > span { font-size: 10px; line-height: 1.8; }
+  .packet-file strong { font-size: 12px; overflow-wrap: anywhere; }
+  .packet-file small { font-size: 11px; line-height: 1.8; }
+  .coverage-rows p { font-size: 12px; }
+  .execution-steps time, .execution-history-label { display: block; font-size: 11px; line-height: 1.8; }
+  .execution-history-label { color: var(--muted); font-weight: 400; }
+  .presentation-toolbar > span, .presentation-toolbar > button { font-size: 11px; line-height: 1.8; }
+  .presenter-toggle { font-size: 12px; min-height: 42px; }
+  .presenter-controls > p { font-size: 13px; line-height: 1.8; }
+  .presenter-controls-label { font-size: 10px; }
+  .presenter-controls { max-height: calc(100dvh - 160px); overflow-y: auto; }
+}
+
+@media screen and (max-width: 700px) {
+  .prototype-pill { font-size: 9px; }
+  .overview-person-tag { margin-left: 0; }
+  .vault-file-list { grid-template-columns: 1fr; }
+  .viewer-titlebar { flex-wrap: wrap; }
+  .viewer-titlebar > div { min-width: 0; flex: 1 1 160px; }
+  .viewer-titlebar strong { overflow-wrap: anywhere; }
+  .complete-case-workspace .workspace-upload p { font-size: 12px; }
+  .workspace-upload > .button, .query-editor > .workspace-upload > .button { margin-left: 0; }
+  .readiness-legend { flex-wrap: wrap; }
+  .coverage-rows > div { flex-wrap: wrap; }
+  .coverage-rows > div > div { min-width: 0; flex: 1 1 150px; }
+  .packet-response-footer, .query-editor-footer { flex-wrap: wrap; }
+  .complete-case-workspace .packet-consent { font-size: 13px; line-height: 1.8; }
+  .complete-case-workspace .packet-approval .button { width: 100%; }
+}

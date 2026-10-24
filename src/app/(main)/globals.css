@@ -5,17 +5,19 @@
    and signatures on Indian claim paperwork. Status colours borrow from
    rubber-stamp inks. */
 :root {
-  --paper: #f3f5f4;
-  --sheet: #ffffff;
-  --ink: #1f2c66;
-  --ink-soft: #4a5687;
-  --text: #1a1d24;
-  --text-2: #4b5160;
-  --rule: #d9dee3;
-  --cleared: #17704f;
-  --pending: #a8650a;
-  --missing: #b23a26;
-  --focus: #3355ff;
+  /* Matches the landing page palette (ivory, navy, emerald, amber, coral). */
+  --paper: #f7f3ea;
+  --sheet: #fffefb;
+  --ink: #0f1e2e;
+  --ink-soft: #4a5a6a;
+  --text: #0f1e2e;
+  --text-2: #5d6a64;
+  --rule: #e1e5dc;
+  --cleared: #0e8a6a;
+  --pending: #b26f0f;
+  --missing: #c2492b;
+  --action: #087459;
+  --focus: #26a27e;
 }
 
 @theme inline {
@@ -27,10 +29,11 @@
   --color-text-2: var(--text-2);
   --color-rule: var(--rule);
   --color-cleared: var(--cleared);
+  --color-action: var(--action);
   --color-pending: var(--pending);
   --color-missing: var(--missing);
-  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-display: "Manrope", system-ui, sans-serif;
 }
 
 body {

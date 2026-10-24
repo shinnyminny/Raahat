@@ -41,16 +41,17 @@ npm run dev
 
 TinyFish runs in the cloud, so it cannot reach `localhost`. Locally, use **"use the offline fallback"** in step 1 to load the sandbox query, and set `LOCAL_CDP_URL` to submit through your own Chrome. For the real TinyFish flow, deploy.
 
-## Deploy (Vercel, ~10 minutes)
+## Deploy to raahat-muvolt (Vercel CLI)
 
-1. Import this GitHub repo in Vercel (framework: Next.js, no settings to change).
-2. **Storage → Create → Upstash Redis**, connect it to the project. Without it the sandbox portal forgets uploads between requests.
-3. **Settings → Environment Variables**: `TINYFISH_API_KEY`, `GEMINI_API_KEY`, optionally `ADMIN_PIN`.
-4. Redeploy. Open `/app`, click **MediLink TPA** in step 1, then **Read the query**.
+The `raahat-muvolt` Vercel project already has a private Vercel Blob store connected; the sandbox portal uses it automatically (`BLOB_READ_WRITE_TOKEN`). Upstash Redis also works if you connect it instead.
 
-Optional: deploy the same repo a second time with `SITE_MODE=portal` (and the same Upstash store) so the insurer has its own domain. Paste that domain's `/p/medilink` into step 1.
+1. In the Vercel project: **Settings → Environment Variables** → add `TINYFISH_API_KEY` (required) and `GEMINI_API_KEY` (optional) for Production.
+2. Copy `.vercel/project.json` from the old raahat-app folder into this folder (so the CLI deploys to the same project).
+3. From this folder: `npx vercel --prod`
 
-Notes: Vercel limits request bodies to about 4.5 MB, so keep a demo packet under that (the sample packet is ~200 KB). Agent runs take 30–90 s; route timeouts are set to 300 s.
+Or connect the Vercel project to this GitHub repo (Settings → Git) with production branch `raahat-nextjs`.
+
+Routes: `/` landing page · `/app` the TinyFish flow · `/p/medilink`, `/p/carewell` sandbox insurers · `/admin` reviewer desk (PIN 2468).
 
 ## Demo script (3 minutes)
 

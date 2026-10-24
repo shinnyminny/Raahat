@@ -45,7 +45,7 @@ function Step({ n, title, children, active, id }: { n: number; title: string; ch
       <div className="hidden md:block">
         <span
           className={`grid h-11 w-11 place-items-center rounded-full border-2 font-display text-lg font-bold ${
-            active ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-text-2"
+            active ? "border-action bg-action text-white" : "border-rule bg-sheet text-text-2"
           }`}
           aria-hidden="true"
         >
@@ -65,7 +65,7 @@ function Step({ n, title, children, active, id }: { n: number; title: string; ch
 
 const btn =
   "inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
-const primary = `${btn} bg-ink text-white hover:bg-[#162153]`;
+const primary = `${btn} bg-action text-white hover:bg-[#065f49]`;
 const secondary = `${btn} border border-ink/30 bg-sheet text-ink hover:bg-ink/5`;
 const field = "mt-1 w-full rounded-lg border border-[#b9c0c8] bg-white px-3 py-2.5 text-base";
 
@@ -102,6 +102,10 @@ export default function CaseFlow() {
     const o = window.location.origin;
     setOrigin(o);
     setPortalUrl(o.startsWith("https://") ? `${o}/p/medilink` : "");
+    // "Explore the demo" on the landing page opens /app?demo=1
+    if (new URLSearchParams(window.location.search).get("demo") === "1") {
+      setTimeout(() => document.getElementById("portal")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    }
   }, []);
 
   // ---------- Step 1: read the query on the portal ----------
@@ -298,7 +302,7 @@ export default function CaseFlow() {
       <header className="sticky top-0 z-20 border-b border-rule bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-baseline gap-3">
-            <span className="font-display text-2xl font-extrabold tracking-tight text-ink">Raahat</span>
+            <a href="/" className="font-display text-2xl font-extrabold tracking-tight text-ink">Raahat</a>
             <span className="hidden text-sm text-text-2 sm:inline">Clear the paperwork blocking your claim</span>
           </div>
           <div className="hidden md:block">
@@ -483,10 +487,10 @@ export default function CaseFlow() {
                   <p className="max-w-[62ch] text-lg leading-relaxed">{lang === "hi" && analysis.summary_hi ? analysis.summary_hi : analysis.summary}</p>
                   {analysis.summary_hi ? (
                     <div className="flex overflow-hidden rounded-lg border border-rule text-sm" role="group" aria-label="Language">
-                      <button type="button" onClick={() => setLang("en")} className={`px-3 py-1.5 ${lang === "en" ? "bg-ink text-white" : ""}`} aria-pressed={lang === "en"}>
+                      <button type="button" onClick={() => setLang("en")} className={`px-3 py-1.5 ${lang === "en" ? "bg-action text-white" : ""}`} aria-pressed={lang === "en"}>
                         English
                       </button>
-                      <button type="button" onClick={() => setLang("hi")} className={`px-3 py-1.5 ${lang === "hi" ? "bg-ink text-white" : ""}`} aria-pressed={lang === "hi"}>
+                      <button type="button" onClick={() => setLang("hi")} className={`px-3 py-1.5 ${lang === "hi" ? "bg-action text-white" : ""}`} aria-pressed={lang === "hi"}>
                         हिंदी
                       </button>
                     </div>
