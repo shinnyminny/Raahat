@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import cookieSession from "cookie-session";
 import express from "express";
 import multer from "multer";
+import PDFDocument from "pdfkit";
 import { findQuery, load, readUpload, reset, save, saveUpload } from "./store.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,10 +81,44 @@ app.get("/dashboard", requireLogin, h(async (_req, res) => {
   res.render("dashboard", { policy: state.policy, claims: state.claims });
 }));
 
+const TABS = ["overview", "queries", "documents", "history"];
+const DOC_TYPES = {
+  itemised_bill: "Itemised final bill",
+  discharge_summary: "Discharge summary",
+  investigation_report: "Investigation report",
+  payment_receipt: "Payment receipt",
+  other: "Other",
+};
+const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
+
 app.get("/claims/:id", requireLogin, h(async (req, res) => {
   const claim = (await load()).claims.find((c) => c.id === req.params.id);
   if (!claim) return res.status(404).send("Claim not found");
-  res.render("claim", { claim });
+  const tab = TABS.includes(req.query.tab) ? req.query.tab : "overview";
+  res.render("claim", { claim, tab });
+}));
+
+// The query letter as the insurer would send it, generated on request.
+app.get("/claims/:id/queries/:qid/letter.pdf", requireLogin, h(async (req, res) => {
+  const state = await load();
+  const { claim, query } = findQuery(state, req.params.id, req.params.qid);
+  if (!query) return res.status(404).send("Query not found");
+  const doc = new PDFDocument({ size: "A4", margin: 56 });
+  res.type("application/pdf").setHeader("Content-Disposition", `inline; filename="${claim.id}-${query.id}-query-letter.pdf"`);
+  doc.pipe(res);
+  doc.font("Helvetica-Bold").fontSize(16).fillColor("#0d2f52").text("Kavach Health Insurance");
+  doc.font("Helvetica").fontSize(8).fillColor("#a4161a").text("SANDBOX: fictional insurer for the Raahat demo. Not a real company or letter.");
+  doc.moveDown(1.5).fillColor("black").fontSize(10);
+  doc.text(`Date: ${query.raisedOn}`).text(`To: ${state.policy.holder} (policy ${state.policy.policyNo})`);
+  doc.text(`Claim: ${claim.id}  |  Patient: ${claim.patient}  |  Hospital: ${claim.hospital}`);
+  doc.moveDown().font("Helvetica-Bold").text(`Subject: Additional information required (${query.id})`);
+  doc.moveDown().font("Helvetica").text("Dear Policyholder,");
+  doc.moveDown(0.5).text(`We are processing your ${claim.type.toLowerCase()} claim and need the following to proceed:`);
+  doc.moveDown(0.5).font("Helvetica-Bold").text(query.text, { indent: 12 });
+  doc.moveDown(0.5).font("Helvetica").text(`Please respond on the customer portal by ${query.dueBy}. If we do not receive it, the claim may be closed.`);
+  doc.moveDown().text("Regards,\nClaims Team, Kavach Health Insurance (sandbox)");
+  doc.end();
 }));
 
 app.get("/claims/:id/queries/:qid/respond", requireLogin, h(async (req, res) => {
@@ -96,9 +131,12 @@ app.post("/claims/:id/queries/:qid/respond", requireLogin, upload.array("documen
   const state = await load();
   const { claim, query } = findQuery(state, req.params.id, req.params.qid);
   if (!query) return res.status(404).send("Query not found");
-  if (!req.files?.length) {
-    return res.status(400).render("respond", { claim, query, error: "Please attach at least one document." });
-  }
+  const fail = (error) => res.status(400).render("respond", { claim, query, error });
+  if (query.status !== "Open" && query.status !== "Reopened") return fail("This query is not open for responses.");
+  if (!DOC_TYPES[req.body.docType]) return fail("Please select the document type.");
+  if (!req.files?.length) return fail("Please attach at least one document.");
+  if (req.files.some((f) => !ALLOWED_TYPES.includes(f.mimetype))) return fail("Only PDF, JPG or PNG files are accepted.");
+  if (req.body.declaration !== "yes") return fail("Please confirm the declaration.");
   const files = [];
   for (const f of req.files) {
     files.push({ name: f.originalname, size: f.size, type: f.mimetype, storedAs: await saveUpload(f.buffer, f.mimetype) });
@@ -106,11 +144,15 @@ app.post("/claims/:id/queries/:qid/respond", requireLogin, upload.array("documen
   const response = {
     ackNo: `ACK-KHI-2026-${crypto.randomInt(100000, 999999)}`,
     submittedAt: new Date().toISOString(),
+    docType: req.body.docType,
+    docTypeLabel: DOC_TYPES[req.body.docType],
     remarks: (req.body.remarks || "").slice(0, 500),
     files,
   };
   query.responses.push(response);
   query.status = "Responded - Under review";
+  claim.documents.push(...files.map((f) => ({ name: f.name, uploadedOn: today() })));
+  claim.history.push({ on: today(), text: `Response to ${query.id} received (${response.ackNo}). Under review.` });
   await save(state);
   res.redirect(`/claims/${claim.id}/queries/${query.id}/ack/${response.ackNo}`);
 }));

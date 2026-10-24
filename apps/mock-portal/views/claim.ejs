@@ -1,23 +1,74 @@
 <%- include('partials/header', { title: claim.id, loggedIn: true }) %>
-<p><a href="/dashboard">&larr; My Claims</a></p>
-<h1>Claim <%= claim.id %></h1>
-<section class="card">
-  <p><strong>Claim status:</strong> <span class="chip" data-testid="claim-status"><%= claim.status %></span></p>
-  <p><%= claim.type %> claim &middot; <%= claim.patient %> &middot; <%= claim.hospital %></p>
-  <p>Admitted <%= claim.admittedOn %> &middot; Discharged <%= claim.dischargedOn %> &middot; Claimed &#8377;<%= claim.amountClaimed.toLocaleString('en-IN') %></p>
+<p class="crumbs"><a href="/dashboard">My Claims</a> &rsaquo; <%= claim.id %></p>
+<div class="claim-head">
+  <div>
+    <h1>Claim <%= claim.id %></h1>
+    <p class="muted"><%= claim.type %> claim &middot; <%= claim.patient %> &middot; <%= claim.hospital %></p>
+  </div>
+  <p class="claim-status-box">Claim status<br><span class="chip chip-lg" data-testid="claim-status"><%= claim.status %></span></p>
+</div>
+
+<% const steps = ['Registered', 'Documents received', 'Query raised', 'Under review', 'Approved', 'Settled'];
+   const current = Math.max(0, steps.indexOf(claim.status)); %>
+<ol class="tracker" aria-label="Claim progress">
+  <% steps.forEach((s, i) => { %>
+    <li class="<%= i < current ? 'done' : i === current ? 'current' : '' %>"><span><%= s %></span></li>
+  <% }) %>
+</ol>
+
+<% const openQueries = claim.queries.filter(q => q.status === 'Open' || q.status === 'Reopened').length; %>
+<nav class="tabs" role="tablist" aria-label="Claim sections">
+  <% [['overview', 'Overview'], ['queries', 'Queries' + (openQueries ? ` (${openQueries} open)` : '')], ['documents', 'Documents submitted'], ['history', 'Communication history']].forEach(([key, label]) => { %>
+    <a role="tab" href="?tab=<%= key %>" aria-selected="<%= tab === key %>" class="<%= tab === key ? 'active' : '' %>"><%= label %></a>
+  <% }) %>
+</nav>
+
+<section class="card tab-panel" role="tabpanel">
+<% if (tab === 'overview') { %>
+  <dl class="facts">
+    <dt>Admitted</dt><dd><%= claim.admittedOn %></dd>
+    <dt>Discharged</dt><dd><%= claim.dischargedOn %></dd>
+    <dt>Filed on</dt><dd><%= claim.filedOn %></dd>
+    <dt>Amount claimed</dt><dd>&#8377;<%= claim.amountClaimed.toLocaleString('en-IN') %></dd>
+    <dt>Claim decision</dt><dd data-testid="claim-decision"><%= claim.decision || 'Not decided yet' %></dd>
+    <dt>Payment</dt><dd data-testid="claim-payment"><%= claim.payment || 'Not paid yet' %></dd>
+  </dl>
+  <% if (openQueries) { %>
+    <p class="notice">This claim has <%= openQueries %> open <%= openQueries === 1 ? 'query' : 'queries' %>. <a href="?tab=queries">View and respond</a></p>
+  <% } %>
+<% } else if (tab === 'queries') { %>
+  <% if (!claim.queries.length) { %><p class="muted">No queries on this claim.</p><% } %>
+  <% claim.queries.forEach(q => { %>
+    <article class="query">
+      <header>
+        <strong><%= q.id %></strong>
+        <span class="muted">Raised <%= q.raisedOn %> &middot; Respond by <%= q.dueBy %></span>
+        <span class="chip" data-testid="query-status-<%= q.id %>"><%= q.status %></span>
+      </header>
+      <blockquote><%= q.text %></blockquote>
+      <% if (q.remark) { %><p class="remark"><strong>Reviewer's remark:</strong> <span data-testid="query-remark-<%= q.id %>"><%= q.remark %></span></p><% } %>
+      <p class="query-actions">
+        <a href="/claims/<%= claim.id %>/queries/<%= q.id %>/letter.pdf">Download query letter (PDF)</a>
+        <% if (q.status === 'Open' || q.status === 'Reopened') { %>
+          <a class="button" href="/claims/<%= claim.id %>/queries/<%= q.id %>/respond">Respond</a>
+        <% } %>
+      </p>
+      <% q.responses.forEach(r => { %>
+        <p class="muted">Response <%= r.ackNo %> submitted <%= new Date(r.submittedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %> (<%= r.files.length %> file(s))</p>
+      <% }) %>
+    </article>
+  <% }) %>
+<% } else if (tab === 'documents') { %>
+  <table>
+    <thead><tr><th>Document</th><th>Uploaded on</th></tr></thead>
+    <tbody>
+      <% claim.documents.forEach(d => { %><tr><td><%= d.name %></td><td><%= d.uploadedOn %></td></tr><% }) %>
+    </tbody>
+  </table>
+<% } else { %>
+  <ol class="history">
+    <% claim.history.slice().reverse().forEach(h => { %><li><time><%= h.on %></time> <%= h.text %></li><% }) %>
+  </ol>
+<% } %>
 </section>
-<h2>Queries</h2>
-<% claim.queries.forEach(q => { %>
-  <section class="card query">
-    <p><strong><%= q.id %></strong> &middot; Raised <%= q.raisedOn %> &middot; Respond by <%= q.dueBy %></p>
-    <p><strong>Query status:</strong> <span class="chip" data-testid="query-status-<%= q.id %>"><%= q.status %></span></p>
-    <blockquote><%= q.text %></blockquote>
-    <% if (q.status === 'Open') { %>
-      <a class="button" href="/claims/<%= claim.id %>/queries/<%= q.id %>/respond">Respond</a>
-    <% } %>
-    <% q.responses.forEach(r => { %>
-      <p class="muted">Response <%= r.ackNo %> submitted <%= new Date(r.submittedAt).toLocaleString('en-IN') %> (<%= r.files.length %> file(s))</p>
-    <% }) %>
-  </section>
-<% }) %>
 <%- include('partials/footer') %>

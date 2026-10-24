@@ -24,8 +24,8 @@ export function readQueryTask(claimId: string) {
   return {
     url: `${portalConfig().url}/claims/${encodeURIComponent(claimId)}`,
     goal:
-      `You are on claim ${claimId}'s page in a health insurer's customer portal, already logged in. Read this page. ` +
-      `On the claim page, find the query whose status is "Open" or "Reopened" (if none, the most recent query). ` +
+      `You are on claim ${claimId}'s page in a health insurer's customer portal, already logged in. ` +
+      `Open the "Queries" tab on this page and find the query whose status is "Open" or "Reopened" (if none, the most recent query). ` +
       `Return the claim number, the claim status, the query ID, the query status, the raised and due dates, and the full query text exactly as written, word for word. ` +
       `Do not click "Respond" and do not submit or change anything.` + loginNote,
     output_schema: {
@@ -49,6 +49,7 @@ export interface PortalStatus {
   loginRequired?: boolean;
   claimStatus: string;
   queryStatus: string;
+  reviewerRemark: string | null;
   claimDecision: string | null;
   paymentStatus: string | null;
 }
@@ -57,10 +58,10 @@ export function checkStatusTask(claimId: string, queryId: string) {
   return {
     url: `${portalConfig().url}/claims/${encodeURIComponent(claimId)}`,
     goal:
-      `You are on claim ${claimId}'s page in a health insurer's customer portal, already logged in. Read this page. ` +
-      `Report, copying the exact words shown on the page: the claim status; the status of query ${queryId}; ` +
-      `any claim decision shown (approval, rejection, approved amount), or null if none is shown; ` +
-      `and any payment or settlement information shown (e.g. settled, UTR number), or null if none is shown. ` +
+      `You are on claim ${claimId}'s page in a health insurer's customer portal, already logged in. ` +
+      `Copy the exact words shown on the page. On the "Overview" tab: the claim status, the "Claim decision" and the "Payment" values ` +
+      `(use null when they say "Not decided yet" or "Not paid yet"). Then open the "Queries" tab: the status of query ${queryId}, ` +
+      `and the reviewer's remark on that query if one is shown (otherwise null). ` +
       `Do not infer anything that is not written on the page. Do not click "Respond" and do not change anything.` + loginNote,
     output_schema: {
       type: "object",
@@ -68,10 +69,11 @@ export function checkStatusTask(claimId: string, queryId: string) {
         loginRequired,
         claimStatus: { type: "string" },
         queryStatus: { type: "string" },
+        reviewerRemark: { type: "string", nullable: true },
         claimDecision: { type: "string", nullable: true },
         paymentStatus: { type: "string", nullable: true },
       },
-      required: ["claimStatus", "queryStatus", "claimDecision", "paymentStatus"],
+      required: ["claimStatus", "queryStatus", "reviewerRemark", "claimDecision", "paymentStatus"],
     },
   };
 }

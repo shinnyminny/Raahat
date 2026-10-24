@@ -10,9 +10,17 @@ import { connect, login, portalConfig } from "./portal.js";
 export interface SubmitInput {
   claimId: string;
   queryId: string;
+  docType: string; // Raahat document type of the approved files
   responseText: string;
   files: { name: string; mimeType: string; storedAs: string }[];
 }
+
+// The portal's "Document type" options for Raahat's document types.
+const PORTAL_DOC_TYPE: Record<string, string> = {
+  itemised_bill: "itemised_bill",
+  discharge_summary: "discharge_summary",
+  payment_receipt: "payment_receipt",
+};
 
 export interface SubmitResult {
   ackNo: string;
@@ -38,17 +46,20 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
     if (!(await fileInput.count())) throw new Error("The insurer's response form was not found on the page");
 
     progress(`Attaching ${input.files.length} approved file(s)…`);
+    await page.selectOption('[data-testid="doc-type"]', PORTAL_DOC_TYPE[input.docType] ?? "other");
     await fileInput.setInputFiles(
       input.files.map((f) => ({ name: f.name, mimeType: f.mimeType, buffer: fs.readFileSync(path.join(uploadsDir, f.storedAs)) }))
     );
     await page.fill('[data-testid="remarks"]', input.responseText);
+    // The caregiver approved these exact files as genuine hospital documents in Raahat.
+    await page.check('[data-testid="declaration"]');
 
     progress("Submitting the approved response…");
     await Promise.all([page.waitForURL(/\/ack\//, { timeout: 60_000 }), page.click('[data-testid="respond-submit"]')]);
 
     const ackNo = (await page.textContent('[data-testid="ack-no"]'))?.trim();
     if (!ackNo) throw new Error("No acknowledgement number on the insurer's page");
-    const filesListed = await page.locator("ul li").allTextContents();
+    const filesListed = await page.locator('[data-testid="files-received"] li').allTextContents();
     const missing = input.files.filter((f) => !filesListed.some((l) => l.includes(f.name)));
     if (missing.length) throw new Error(`The insurer's acknowledgement does not list: ${missing.map((f) => f.name).join(", ")}`);
 

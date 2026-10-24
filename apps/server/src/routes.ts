@@ -216,6 +216,7 @@ api.post("/cases/:id/submit", h((req, res) => {
         {
           claimId: c.claim_id,
           queryId: c.portal_query_id || "Q-1",
+          docType: (parse(c.understanding) as Understanding | null)?.requiredDocType ?? "other",
           responseText: c.response_text ?? "",
           files: docs.map((d) => ({ name: d.original_name, mimeType: d.mime_type, storedAs: d.stored_as })),
         },

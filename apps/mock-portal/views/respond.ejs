@@ -1,13 +1,27 @@
 <%- include('partials/header', { title: 'Respond to query', loggedIn: true }) %>
-<p><a href="/claims/<%= claim.id %>">&larr; Claim <%= claim.id %></a></p>
+<p class="crumbs"><a href="/dashboard">My Claims</a> &rsaquo; <a href="/claims/<%= claim.id %>?tab=queries"><%= claim.id %></a> &rsaquo; Respond to <%= query.id %></p>
 <h1>Respond to query <%= query.id %></h1>
 <blockquote><%= query.text %></blockquote>
+<% if (query.remark) { %><p class="remark"><strong>Reviewer's remark:</strong> <%= query.remark %></p><% } %>
 <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
 <form method="post" enctype="multipart/form-data" class="card form">
-  <label for="documents">Documents (PDF or JPG, max 5 MB each)</label>
+  <label for="docType">Document type</label>
+  <select id="docType" name="docType" required data-testid="doc-type">
+    <option value="">Select…</option>
+    <option value="itemised_bill">Itemised final bill</option>
+    <option value="discharge_summary">Discharge summary</option>
+    <option value="investigation_report">Investigation report</option>
+    <option value="payment_receipt">Payment receipt</option>
+    <option value="other">Other</option>
+  </select>
+  <label for="documents">Documents (PDF, JPG or PNG, up to 4 MB each)</label>
   <input id="documents" name="documents" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple data-testid="documents">
-  <label for="remarks">Remarks</label>
+  <label for="remarks">Remarks (optional, up to 500 characters)</label>
   <textarea id="remarks" name="remarks" maxlength="500" rows="4" data-testid="remarks"></textarea>
+  <label class="checkbox">
+    <input type="checkbox" name="declaration" value="yes" required data-testid="declaration">
+    I declare that these documents are genuine and were issued by the hospital or provider named on them.
+  </label>
   <button type="submit" data-testid="respond-submit">Submit response</button>
 </form>
 <%- include('partials/footer') %>

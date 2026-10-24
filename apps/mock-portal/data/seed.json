@@ -1,10 +1,16 @@
 {
   "policy": {
     "policyNo": "KHI-2026-448812",
+    "plan": "Kavach Family Floater (sandbox)",
     "holder": "Ramesh Sharma",
     "representative": "Neha Sharma",
+    "mobileMasked": "+91 ******4821",
     "sumInsured": 500000,
-    "members": ["Ramesh Sharma (61)"]
+    "members": ["Ramesh Sharma (61)", "Sunita Sharma (58)"]
+  },
+  "settings": {
+    "otpLogin": false,
+    "autoReview": false
   },
   "claims": [
     {
@@ -14,15 +20,31 @@
       "hospital": "Sunrise Multispeciality Hospital, Delhi",
       "admittedOn": "2026-10-02",
       "dischargedOn": "2026-10-07",
+      "filedOn": "2026-10-09",
       "amountClaimed": 184350,
       "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        { "name": "claim_form.pdf", "uploadedOn": "2026-10-09" },
+        { "name": "discharge_summary.pdf", "uploadedOn": "2026-10-09" },
+        { "name": "bill_summary.pdf", "uploadedOn": "2026-10-09" },
+        { "name": "payment_receipt.pdf", "uploadedOn": "2026-10-09" }
+      ],
+      "history": [
+        { "on": "2026-10-09", "text": "Claim registered. Documents received." },
+        { "on": "2026-10-12", "text": "Claim under review by the medical team." },
+        { "on": "2026-10-14", "text": "Query Q-1 raised: itemised final bill required." }
+      ],
       "queries": [
         {
           "id": "Q-1",
           "raisedOn": "2026-10-14",
           "dueBy": "2026-10-28",
+          "expects": "itemised_bill",
           "text": "Please submit the itemised final hospital bill showing break-up of room rent, pharmacy, consumables, investigations and professional fees, duly signed and stamped by the hospital. The bill summary submitted does not show line items.",
           "status": "Open",
+          "remark": null,
           "responses": []
         }
       ]

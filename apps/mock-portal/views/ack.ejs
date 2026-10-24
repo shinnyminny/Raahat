@@ -3,10 +3,11 @@
 <section class="card">
   <p><strong>Acknowledgement no.:</strong> <span data-testid="ack-no"><%= response.ackNo %></span></p>
   <p><strong>Claim:</strong> <%= claim.id %> &middot; <strong>Query:</strong> <%= query.id %></p>
-  <p><strong>Submitted:</strong> <%= new Date(response.submittedAt).toLocaleString('en-IN') %></p>
+  <p><strong>Submitted:</strong> <%= new Date(response.submittedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %></p>
+  <p><strong>Document type:</strong> <%= response.docTypeLabel %></p>
   <p><strong>Files received:</strong></p>
-  <ul><% response.files.forEach(f => { %><li><%= f.name %> (<%= Math.ceil(f.size / 1024) %> KB)</li><% }) %></ul>
-  <p>Your response is under review. Status will be updated within 3 working days.</p>
+  <ul data-testid="files-received"><% response.files.forEach(f => { %><li><%= f.name %> (<%= Math.ceil(f.size / 1024) %> KB)</li><% }) %></ul>
+  <p>Your response is under review. Status will be updated within 3 working days. This acknowledgement does not mean the query is resolved.</p>
 </section>
-<a class="button" href="/claims/<%= claim.id %>">Back to claim</a>
+<a class="button" href="/claims/<%= claim.id %>?tab=queries">Back to claim</a>
 <%- include('partials/footer') %>
