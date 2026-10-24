@@ -9,6 +9,10 @@ export interface Understanding {
   plainLanguage: string;
   requiredDocType: string;
   notSatisfiedBy: string[];
+  mustContain?: string[];
+  mustBeHospitalIssued?: boolean;
+  nextStep?: string;
+  source: "stub" | "gemini";
 }
 
 export interface MatchResult {

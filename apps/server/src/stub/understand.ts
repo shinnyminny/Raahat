@@ -1,12 +1,19 @@
-// Placeholder for Gemini (step 7/8): keyword rules over the query text and file names.
+// Keyword rules over the query text and file names. Used when Gemini is unavailable,
+// and for document classification until step 8.
 
-export type DocType = "itemised_bill" | "bill_summary" | "payment_receipt" | "discharge_summary" | "other";
+export const DOC_TYPES = ["itemised_bill", "bill_summary", "payment_receipt", "discharge_summary", "other"] as const;
+export type DocType = (typeof DOC_TYPES)[number];
 
 export interface Understanding {
   plainLanguage: string;
   requiredDocType: DocType;
   notSatisfiedBy: DocType[];
-  source: "stub";
+  mustContain?: string[];
+  mustBeHospitalIssued?: boolean;
+  nextStep?: string;
+  source: "stub" | "gemini";
+  model?: string;
+  fallbackReason?: string;
 }
 
 export function understandQuery(queryText: string): Understanding {

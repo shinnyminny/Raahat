@@ -51,6 +51,15 @@ export function CaseView({ id }: { id: string }) {
           <>
             <h3>What this means</h3>
             <p>{c.understanding.plainLanguage}</p>
+            {!!c.understanding.mustContain?.length && (
+              <>
+                <h3>The document must show</h3>
+                <ul className="must-contain">
+                  {c.understanding.mustContain.map((m) => <li key={m}>{m}</li>)}
+                </ul>
+              </>
+            )}
+            {c.understanding.nextStep && <p className="next-step"><strong>Next step:</strong> {c.understanding.nextStep}</p>}
           </>
         )}
       </section>

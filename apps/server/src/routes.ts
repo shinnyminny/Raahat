@@ -10,7 +10,8 @@ import {
   logEvent, transition, updateFields, type CaseRow,
 } from "./cases.js";
 import { CaseState, stateFromInsurerQueryStatus } from "./state.js";
-import { classifyByName, matchDocuments, understandQuery, type Understanding } from "./stub/understand.js";
+import { interpretQuery } from "./ai/interpretQuery.js";
+import { classifyByName, matchDocuments, type Understanding } from "./stub/understand.js";
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -94,9 +95,9 @@ api.get("/cases/:id/documents/:docId/file", h((req, res) => {
   res.type(doc.mime_type).sendFile(path.join(uploadsDir, doc.stored_as));
 }));
 
-api.post("/cases/:id/understand", h((req, res) => {
+api.post("/cases/:id/understand", h(async (req, res) => {
   const c = loadCase(req.params.id);
-  const understanding = understandQuery(c.query_text);
+  const understanding = await interpretQuery(c.query_text);
   res.json(present(transition(c.id, CaseState.QUERY_UNDERSTOOD, { understanding: JSON.stringify(understanding) }, understanding)));
 }));
 

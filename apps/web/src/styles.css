@@ -55,6 +55,8 @@ code.hash { margin-left: 8px; font-size: 0.8rem; color: var(--muted); }
 .checklist li.missing { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 8px; }
 .checklist li.missing .mark { color: var(--warn); font-weight: 700; }
 .file-list li { padding: 4px 0; }
+.must-contain { margin: 0 0 8px; padding-left: 20px; }
+.next-step { background: var(--info-soft); border-radius: 6px; padding: 8px 12px; margin: 8px 0 0; }
 
 .case-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; color: var(--text); text-decoration: none; }
 .case-claim { font-weight: 600; }
