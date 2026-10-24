@@ -38,4 +38,23 @@ npm run reset -w apps/mock-portal   # restore seeded demo state
 - Back office: `/backoffice?key=demo` (key from `BACKOFFICE_KEY`).
 - Flow: login → My Claims → CLM-DEMO-RH-001 → Respond → acknowledgement → back office "Mark query resolved".
 
-Status: mock portal MVP. Raahat server and web apps are added step by step.
+### Raahat server
+```bash
+npm run dev:server          # http://localhost:5000
+npm test -w apps/server
+```
+SQLite (Node's built-in `node:sqlite`, Node 22.5+) stores cases, documents and an append-only evidence log in `apps/server/raahat.db`; uploads go to `apps/server/uploads/`.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/cases` | `{claimId, queryText}`: start a case |
+| `GET /api/cases/:id` | Case, documents and evidence log |
+| `POST /api/cases/:id/documents` | Multipart `documents`: add files (SHA-256 recorded) |
+| `POST /api/cases/:id/understand` | Explain the query (keyword stub until Gemini) |
+| `POST /api/cases/:id/match` | Check documents against the query |
+| `POST /api/cases/:id/prepare` | `{responseText, documentIds?}`: propose the response |
+| `POST /api/cases/:id/approve` | `{confirm: true}`: caregiver approval, locks file hashes |
+| `POST /api/cases/:id/submit` | `{ackNo}`: record submission (manual until TinyFish) |
+| `POST /api/cases/:id/insurer-status` | `{queryStatus, claimDecision?, paymentStatus?}`: insurer text, verbatim |
+
+Status: mock portal and server MVPs. The web app is added next.
