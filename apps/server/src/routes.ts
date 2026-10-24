@@ -9,7 +9,7 @@ import {
   addDocument, createCase, getCase, getDocument, listCases, listDocuments, listEvents,
   logEvent, transition, updateFields, type CaseRow, type DocumentRow,
 } from "./cases.js";
-import { CaseState, stateFromInsurerQueryStatus } from "./state.js";
+import { CaseState, insurerValue, reviewerRemark, stateFromInsurerQueryStatus } from "./state.js";
 import { classifyDocument } from "./ai/classifyDocument.js";
 import { draftHospitalRequest, draftResponse } from "./ai/drafts.js";
 import { interpretQuery } from "./ai/interpretQuery.js";
@@ -248,9 +248,9 @@ function applyInsurerStatus(
   const c = loadCase(caseId);
   const observed: Partial<CaseRow> = {
     insurer_query_status: s.queryStatus.trim(),
-    insurer_remark: s.reviewerRemark?.trim() || c.insurer_remark,
-    claim_decision: s.claimDecision?.trim() || c.claim_decision,
-    payment_status: s.paymentStatus?.trim() || c.payment_status,
+    insurer_remark: reviewerRemark(s.reviewerRemark, s.queryStatus, c.query_text) ?? c.insurer_remark,
+    claim_decision: insurerValue(s.claimDecision) ?? c.claim_decision,
+    payment_status: insurerValue(s.paymentStatus) ?? c.payment_status,
     insurer_checked_at: new Date().toISOString(),
   };
   logEvent(c.id, "insurer_status_observed", { ...observed, source });
@@ -277,6 +277,8 @@ api.post("/cases/:id/check-status", h((req, res) => {
   const c = loadCase(req.params.id);
   if (!c.ack_no) throw new HttpError(409, "Submit the response before checking its status");
   if (!tinyfishEnabled()) throw new HttpError(503, "TinyFish is not configured");
+  const running = latestRun(c.id, "check_status");
+  if (running?.status === "RUNNING") return res.status(202).json({ runId: running.id });
   const task = checkStatusTask(c.claim_id, c.portal_query_id || "Q-1");
   const runId = startJob(
     "check_status",

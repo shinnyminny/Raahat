@@ -47,6 +47,24 @@ export function assertTransition(from: CaseState, to: CaseState): void {
   if (!canTransition(from, to)) throw new TransitionError(from, to);
 }
 
+// Words a portal shows where a value doesn't exist yet. Copied verbatim by an agent they would
+// look like a decision or a payment, so they count as nothing.
+const PLACEHOLDER = /^(not (yet )?(decided|paid|available|applicable)( yet)?|pending|none|nil|n\/?a|-+|—|–|null|undefined)\.?$/i;
+
+export function insurerValue(text: string | null | undefined): string | null {
+  const t = text?.trim();
+  return t && !PLACEHOLDER.test(t) ? t : null;
+}
+
+// A reviewer's remark only means something on a reopened query, and must not just be the
+// query itself read back.
+export function reviewerRemark(remark: string | null | undefined, queryStatus: string, queryText: string): string | null {
+  const r = insurerValue(remark);
+  if (!r || stateFromInsurerQueryStatus(queryStatus) !== CaseState.QUERY_REOPENED) return null;
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  return norm(queryText).includes(norm(r)) ? null : r;
+}
+
 // Maps the insurer's query status text to a case state. Only explicit wording counts;
 // anything else (e.g. "Responded - Under review") leaves the case where it is.
 export function stateFromInsurerQueryStatus(text: string): CaseState | null {

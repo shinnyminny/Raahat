@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Classification } from "./ai/classifyDocument.js";
 import { matchDocuments, type MatchableDoc } from "./match.js";
-import { canTransition, CaseState as S, stateFromInsurerQueryStatus } from "./state.js";
+import { canTransition, CaseState as S, insurerValue, reviewerRemark, stateFromInsurerQueryStatus } from "./state.js";
 import { classifyByName, understandQuery, type DocType } from "./stub/understand.js";
 
 test("submission is only reachable from an approved response", () => {
@@ -14,6 +14,20 @@ test("submission is only reachable from an approved response", () => {
 test("an upload never jumps straight to cleared", () => {
   assert.equal(canTransition(S.SUBMITTING, S.QUERY_CLEARED), false);
   assert.equal(canTransition(S.RESPONSE_UPLOADED, S.QUERY_CLEARED), true);
+});
+
+test("portal placeholders never become a claim decision or payment", () => {
+  for (const p of ["Not decided yet", "Not paid yet", "pending", "N/A", "-", " none "]) assert.equal(insurerValue(p), null, p);
+  assert.equal(insurerValue("Approved - Rs. 1,71,200"), "Approved - Rs. 1,71,200");
+  assert.equal(insurerValue(null), null);
+});
+
+test("a reviewer remark is kept only on a reopened query, and never the query read back", () => {
+  const query = "Please submit the itemised final hospital bill, duly signed and stamped.";
+  assert.equal(reviewerRemark("Bill is not stamped.", "Reopened", query), "Bill is not stamped.");
+  assert.equal(reviewerRemark("Bill is not stamped.", "Resolved", query), null);
+  assert.equal(reviewerRemark(query, "Reopened", query), null);
+  assert.equal(reviewerRemark("Not available", "Reopened", query), null);
 });
 
 test("only explicit insurer wording clears or reopens a query", () => {

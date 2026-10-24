@@ -11,14 +11,24 @@ export class TinyFishError extends Error {
   }
 }
 
+const RETRYABLE = new Set([429, 502, 503, 504]);
+const MAX_ATTEMPTS = 3;
+
 async function call<T>(url: string, init: RequestInit = {}, timeoutMs = 90_000): Promise<T> {
   const key = process.env.TINYFISH_API_KEY;
   if (!key) throw new TinyFishError(0, "TINYFISH_API_KEY is not set");
-  const res = await fetch(url, {
-    ...init,
-    headers: { "X-API-Key": key, "Content-Type": "application/json", ...init.headers },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+  let res: Response;
+  for (let attempt = 1; ; attempt++) {
+    res = await fetch(url, {
+      ...init,
+      headers: { "X-API-Key": key, "Content-Type": "application/json", ...init.headers },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!RETRYABLE.has(res.status) || attempt === MAX_ATTEMPTS) break;
+    // Rate limited or a gateway hiccup: wait as told (or back off) and try again.
+    const retryAfter = Number(res.headers.get("retry-after"));
+    await new Promise((r) => setTimeout(r, (retryAfter > 0 ? Math.min(retryAfter, 30) : 2 * attempt) * 1000));
+  }
   const text = await res.text();
   let body: { error?: { message?: string } } & Record<string, unknown>;
   try {
