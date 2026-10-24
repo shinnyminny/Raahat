@@ -1,0 +1,17 @@
+{
+  "name": "raahat",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Raahat: helps caregivers resolve health-insurance claim document queries",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:server": "npm run dev -w apps/server",
+    "dev:portal": "npm run dev -w apps/mock-portal"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

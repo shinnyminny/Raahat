@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+
+# runtime data (never commit uploaded documents or local databases)
+apps/server/uploads/
+apps/server/*.db
+apps/mock-portal/data/uploads/
+apps/mock-portal/data/state.json

@@ -1,0 +1,8 @@
+{
+  "name": "@raahat/server",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "echo \"@raahat/server: not implemented yet\""
+  }
+}
