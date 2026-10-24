@@ -3,6 +3,7 @@ import { api, docTypeLabel, type CaseDetail, type HospitalRequest } from "../api
 import { GuidanceCard } from "../GuidanceCard";
 import { RunPanel } from "../RunPanel";
 import { stages, stateLabel } from "../stateLabels";
+import { Timeline } from "../Timeline";
 
 export function CaseView({ id }: { id: string }) {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
@@ -47,7 +48,13 @@ export function CaseView({ id }: { id: string }) {
   return (
     <>
       <p><a href="#/">&larr; All cases</a></p>
-      <h1>Claim {c.claim_id}</h1>
+      <div className="case-head">
+        <div>
+          <p className="eyebrow">Existing claim</p>
+          <h1>{c.claim_id}</h1>
+        </div>
+        {c.portal_query_id && <span className="muted">Insurer query {c.portal_query_id}</span>}
+      </div>
       <ol className="stages" aria-label="Progress">
         {stages.map((s, i) => (
           <li key={s.label} className={i < stageIndex ? "done" : i === stageIndex ? "current" : ""}>{s.label}</li>
@@ -137,14 +144,22 @@ export function CaseView({ id }: { id: string }) {
         <section className="card">
           <h2>Review your response</h2>
           <p className="muted">Nothing is sent until you approve. These exact files and words will be submitted.</p>
-          <ul className="file-list">
-            {c.approved_documents.map((d) => (
-              <li key={d.id}>
-                <a href={api.fileUrl(c.id, d.id)} target="_blank" rel="noreferrer">{d.name}</a>
-                <code className="hash" title={d.sha256}>{d.sha256.slice(0, 12)}</code>
-              </li>
-            ))}
+          <ul className="review-files">
+            {c.approved_documents.map((d) => {
+              const cls = documents.find((x) => x.id === d.id)?.classification;
+              return (
+                <li key={d.id}>
+                  <a href={api.fileUrl(c.id, d.id)} target="_blank" rel="noreferrer">{d.name}</a>
+                  <span className="muted">
+                    {cls?.isHospitalIssued ? "Genuine hospital document" : docTypeLabel[cls?.docType ?? "other"]}
+                    {cls?.hospitalName && ` · ${cls.hospitalName}`}
+                  </span>
+                  <code className="hash" title={d.sha256}>fingerprint {d.sha256.slice(0, 12)}</code>
+                </li>
+              );
+            })}
           </ul>
+          <h3>Your response</h3>
           <blockquote>{c.response_text}</blockquote>
           <ApproveForm busy={busy} onApprove={() => run(() => api.approve(c.id))} />
         </section>
@@ -187,15 +202,9 @@ export function CaseView({ id }: { id: string }) {
       )}
 
       <section className="card">
-        <h2>Evidence log</h2>
-        <ol className="events">
-          {events.map((e) => (
-            <li key={e.id}>
-              <time>{new Date(e.created_at).toLocaleString("en-IN")}</time>
-              <span>{e.type.replace(/_/g, " ")}{e.to_state && ` → ${stateLabel[e.to_state as keyof typeof stateLabel] ?? e.to_state}`}</span>
-            </li>
-          ))}
-        </ol>
+        <h2>What happened, and who did it</h2>
+        <p className="muted">A permanent record of every step, newest first. The insurer is always quoted word for word.</p>
+        <Timeline events={events} />
       </section>
     </>
   );
@@ -284,7 +293,7 @@ function ApproveForm({ busy, onApprove }: { busy: boolean; onApprove: () => void
     <form className="form" onSubmit={(e) => { e.preventDefault(); onApprove(); }}>
       <label className="checkbox">
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-        I approve this response and these exact files.
+        I approve this response and these exact files. You remain in control of submission.
       </label>
       <button type="submit" disabled={busy || !checked}>Approve response &rarr;</button>
     </form>
