@@ -293,7 +293,7 @@ api.get("/guidance", h((_req, res) => {
   const cached = kvGet("guidance:nivabupa");
   const runId = kvGet("guidance:run");
   const run = runId ? getRun(runId) : undefined;
-  res.json({ guidance: cached ? JSON.parse(cached) : null, run: run ? presentRun(run) : null });
+  res.json({ guidance: cached ? { ...JSON.parse(cached), insurer: "Niva Bupa" } : null, run: run ? presentRun(run) : null });
 }));
 
 api.post("/guidance/refresh", h((_req, res) => {
@@ -301,7 +301,11 @@ api.post("/guidance/refresh", h((_req, res) => {
   const current = kvGet("guidance:run");
   if (current && getRun(current)?.status === "RUNNING") return res.status(202).json({ runId: current });
   const runId = startJob("guidance", null, (id, progress) => runAgent<InsurerGuidance>(id, guidanceTask(), progress), {
-    onDone: (g) => void kvSet("guidance:nivabupa", JSON.stringify({ ...g, insurer: g.insurer || "Niva Bupa", fetchedAt: new Date().toISOString() })),
+    onDone: (g) => {
+      // The insurer is fixed by where the agent was sent; only page facts come from the agent.
+      const { sourceUrl, pageTitle, documents } = g;
+      kvSet("guidance:nivabupa", JSON.stringify({ insurer: "Niva Bupa", sourceUrl, pageTitle, documents, fetchedAt: new Date().toISOString() }));
+    },
   });
   kvSet("guidance:run", runId);
   res.status(202).json({ runId });

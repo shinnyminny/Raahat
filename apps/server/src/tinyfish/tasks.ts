@@ -95,7 +95,6 @@ export function guidanceTask() {
     output_schema: {
       type: "object",
       properties: {
-        insurer: { type: "string" },
         sourceUrl: { type: "string" },
         pageTitle: { type: "string" },
         documents: { type: "array", items: { type: "string" } },

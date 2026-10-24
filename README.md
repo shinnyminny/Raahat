@@ -86,4 +86,18 @@ npm run dev:web             # http://localhost:5173 (proxies /api to :5000)
 ```
 Screens: start a case (paste the query, add documents) → plain-language explanation and document checklist → add the hospital's document → review and approve the exact files → record the acknowledgement → separate badges for uploaded / query cleared / claim decision / payment, plus the evidence log.
 
-Status: MVPs of the portal, server and web app. Gemini and TinyFish come next.
+### What Gemini and TinyFish do
+| Step | Who | How |
+|---|---|---|
+| Explain the query | Gemini | Plain-language meaning, required document, what it must show, next step |
+| Read each document | Gemini | Type and visible facts (line items, hospital-issued, patient, bill number, total) |
+| Decide if it answers the query | Rules (`match.ts`) | Gemini describes; deterministic rules decide |
+| Ask the hospital / reply to insurer | Gemini | Drafts the caregiver reviews and sends |
+| Fetch the query from the portal | TinyFish agent | Reads the claim page word for word, with a live view |
+| Submit the approved response | TinyFish browser + Playwright | Scripted: exact approved files, verified acknowledgement, screenshot evidence |
+| Check status | TinyFish agent | Copies the insurer's wording; only "Resolved"/"Reopened" move the case |
+| Public guidance | TinyFish agent | Niva Bupa's claim document checklist, with source link (reference only) |
+
+TinyFish agents sign in to the sandbox portal through a short-lived link signed with `AGENT_LOGIN_SECRET`, which is shared by `apps/server/.env` and the portal's Vercel project. The password is never put in an agent's instructions. Saved TinyFish browser profiles kept the login cookie, but agent runs still started logged out, so the profile route isn't used. A real insurer portal would need a supported sign-in or a handoff to the caregiver.
+
+Status: Phases 1–3 are done (portal, app, Gemini and TinyFish). Phase 4 (realistic portal) and Phase 5 (polish) are next.

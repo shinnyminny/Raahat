@@ -70,6 +70,11 @@ code.hash { margin-left: 8px; font-size: 0.8rem; color: var(--muted); }
 .spinner { width: 14px; height: 14px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .manual-submit { margin-top: 16px; }
+.guidance { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 12px; }
+.guidance summary { font-weight: 600; font-size: 0.95rem; }
+.guidance ul { padding-left: 20px; margin: 8px 0; font-size: 0.9rem; }
+.guidance li { margin-bottom: 4px; }
+.guidance li.relevant { background: var(--accent-soft); color: var(--accent); font-weight: 600; border-radius: 4px; padding: 2px 6px; margin-left: -6px; }
 .inline-row { display: flex; gap: 8px; }
 .inline-row input { flex: 1; min-width: 0; }
 .fetched { background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 8px 12px; margin: 0; font-size: 0.9rem; }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, docTypeLabel, type CaseDetail, type HospitalRequest } from "../api";
+import { GuidanceCard } from "../GuidanceCard";
 import { RunPanel } from "../RunPanel";
 import { stages, stateLabel } from "../stateLabels";
 
@@ -72,6 +73,7 @@ export function CaseView({ id }: { id: string }) {
               </>
             )}
             {c.understanding.nextStep && <p className="next-step"><strong>Next step:</strong> {c.understanding.nextStep}</p>}
+            <GuidanceCard requiredDocType={c.understanding.requiredDocType} />
           </>
         )}
       </section>
