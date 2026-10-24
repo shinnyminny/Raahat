@@ -1,5 +1,7 @@
 <%- include('partials/header', { title: 'Login' }) %>
+<div class="auth">
 <h1>Policyholder login</h1>
+<p class="muted">Use the policy number on your Kavach health card.</p>
 <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
 <form method="post" action="/login" class="card form">
   <label for="policyNo">Policy number</label>
@@ -8,4 +10,5 @@
   <input id="password" name="password" type="password" required autocomplete="current-password">
   <button type="submit" data-testid="login-submit">Login</button>
 </form>
+</div>
 <%- include('partials/footer') %>

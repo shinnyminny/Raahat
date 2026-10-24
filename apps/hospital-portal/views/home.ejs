@@ -1,7 +1,16 @@
 <%- include('partials/header', { title: 'Home' }) %>
 <section class="hero">
-  <h1>Your hospital records, in one place</h1>
-  <p>Discharge summaries, bills, receipts, prescriptions and reports for every admission in your family. Download them, or ask the records desk for a certified copy.</p>
-  <a class="button" href="/family">Open my family's records</a>
+  <div>
+    <h1>Your hospital records, <span>in one place</span></h1>
+    <p>Discharge summaries, bills, receipts, prescriptions and reports for every admission in your family, ready to download whenever you need them.</p>
+    <a class="button" href="/family">Open my family's records</a>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="records">
+      <span>Discharge summary <em>Ready</em></span>
+      <span>Itemised final bill <em>Ready</em></span>
+      <span>Lab reports <em>Ready</em></span>
+    </div>
+  </div>
 </section>
 <%- include('partials/footer') %>

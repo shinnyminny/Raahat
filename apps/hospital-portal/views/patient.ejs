@@ -1,6 +1,12 @@
 <%- include('partials/header', { title: patient.name }) %>
 <p class="crumbs"><a href="/family">My family</a> &rsaquo; <%= patient.name %></p>
-<h1><%= patient.name %></h1>
+<div class="profile-head">
+  <span class="avatar big" aria-hidden="true"><%= patient.name.split(' ').map((w) => w[0]).join('').slice(0, 2) %></span>
+  <div>
+    <h1><%= patient.name %></h1>
+    <span class="muted"><%= patient.age %> / <%= patient.sex %> · Blood group <%= patient.bloodGroup %> · UHID <span class="mono"><%= patient.uhid %></span></span>
+  </div>
+</div>
 <section class="card">
   <dl class="facts" data-testid="patient-profile">
     <dt>UHID</dt><dd class="mono"><%= patient.uhid %></dd>

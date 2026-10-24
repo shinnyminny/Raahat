@@ -1,4 +1,5 @@
 <%- include('partials/header', { title: 'Verify OTP' }) %>
+<div class="auth">
 <h1>Verify it's you</h1>
 <p>We've sent a 6-digit one-time password to your registered mobile <strong><%= mobile %></strong>. It is valid for 5 minutes.</p>
 <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
@@ -8,4 +9,5 @@
   <button type="submit">Verify and continue</button>
 </form>
 <p class="muted">Never share your OTP with anyone, including people claiming to be from Kavach.</p>
+</div>
 <%- include('partials/footer') %>

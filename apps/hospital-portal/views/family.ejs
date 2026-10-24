@@ -1,9 +1,10 @@
 <%- include('partials/header', { title: 'My family' }) %>
 <h1>My family</h1>
-<p class="muted">Patients registered to this mobile number.</p>
+<p class="muted">Patients registered to this mobile number. Choose someone to see their admissions and records.</p>
 <ul class="people">
   <% patients.forEach(p => { %>
     <li><a class="card person" href="/patients/<%= p.uhid %>" data-testid="patient-<%= p.uhid %>">
+      <span class="avatar" aria-hidden="true"><%= p.name.split(' ').map((w) => w[0]).join('').slice(0, 2) %></span>
       <strong><%= p.name %></strong>
       <span class="muted"><%= p.age %> · <%= p.sex %> · UHID <span class="mono"><%= p.uhid %></span></span>
       <span class="muted"><%= p.admissions.length %> admission<%= p.admissions.length === 1 ? '' : 's' %></span>

@@ -1,5 +1,14 @@
 <%- include('partials/header', { title: 'Home' }) %>
-<h1>Track and respond to your claim</h1>
-<p>View claim status, respond to document queries and download acknowledgements.</p>
-<a class="button" href="/login">Login to track your claim</a>
+<section class="hero">
+  <div>
+    <h1>Your claim, <em>clearly tracked</em>.</h1>
+    <p>See where every claim stands, answer document queries before they are due, and keep each acknowledgement, all in one place.</p>
+    <a class="button" href="/login">Login to track your claim</a>
+  </div>
+  <ul class="hero-points">
+    <li><span class="dot">1</span><div><b>Track every claim</b><span class="muted">Registered to settled, step by step.</span></div></li>
+    <li><span class="dot">2</span><div><b>Answer queries online</b><span class="muted">Upload the documents we ask for, tagged by type.</span></div></li>
+    <li><span class="dot">3</span><div><b>Keep the paper trail</b><span class="muted">Every response gets an acknowledgement number.</span></div></li>
+  </ul>
+</section>
 <%- include('partials/footer') %>

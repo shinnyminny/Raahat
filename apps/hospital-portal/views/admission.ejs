@@ -1,7 +1,13 @@
 <%- include('partials/header', { title: admission.ip }) %>
 <p class="crumbs"><a href="/family">My family</a> &rsaquo; <a href="/patients/<%= patient.uhid %>"><%= patient.name %></a> &rsaquo; <%= admission.ip %></p>
 <h1>Admission <span class="mono"><%= admission.ip %></span></h1>
-<section class="card">
+<section class="card ticket">
+  <div class="ticket-stub">
+    <span class="label">Admission</span>
+    <span class="ip"><%= admission.ip %></span>
+    <span class="when"><%= admission.admitted %> &rarr; <%= admission.discharged %></span>
+    <span><%= admission.diagnosis %></span>
+  </div>
   <dl class="facts" data-testid="admission-details">
     <dt>Patient</dt><dd><%= patient.name %> (<%= patient.age %> / <%= patient.sex %>), UHID <span class="mono"><%= patient.uhid %></span></dd>
     <dt>Admitted</dt><dd><%= admission.admitted %></dd>
