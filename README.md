@@ -46,7 +46,7 @@ TinyFish runs in the cloud, so it cannot reach `localhost`. Locally, use **"use 
 1. Import this GitHub repo in Vercel (framework: Next.js, no settings to change).
 2. **Storage → Create → Upstash Redis**, connect it to the project. Without it the sandbox portal forgets uploads between requests.
 3. **Settings → Environment Variables**: `TINYFISH_API_KEY`, `GEMINI_API_KEY`, optionally `ADMIN_PIN`.
-4. Redeploy. Open the site, click **MediLink TPA** in step 1, then **Read the query**.
+4. Redeploy. Open `/app`, click **MediLink TPA** in step 1, then **Read the query**.
 
 Optional: deploy the same repo a second time with `SITE_MODE=portal` (and the same Upstash store) so the insurer has its own domain. Paste that domain's `/p/medilink` into step 1.
 

@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
-import CaseFlow from "@/components/CaseFlow";
 
+// "/" belongs to the landing page once it is merged in. Until then, send
+// visitors to the app. SITE_MODE=portal makes a deployment serve only the
+// sandbox insurer.
 export default function Home() {
-  // Deploy the same repo a second time with SITE_MODE=portal to give the
-  // sandbox insurer its own domain.
-  if (process.env.SITE_MODE === "portal") redirect("/p");
-  return <CaseFlow />;
+  redirect(process.env.SITE_MODE === "portal" ? "/p" : "/app");
 }
