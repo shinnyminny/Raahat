@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { api, type Case } from "../api";
-import { stateLabel } from "../stateLabels";
+import { stageIndexOf, stateTurn } from "../stateLabels";
+import { Journey, StatusPill } from "../StatusPill";
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export function CaseList() {
   const [cases, setCases] = useState<Case[] | null>(null);
@@ -10,30 +14,51 @@ export function CaseList() {
     api.listCases().then(setCases, (e) => setError(e.message));
   }, []);
 
-  if (error) return <p className="error">{error}</p>;
-  if (!cases) return <p className="muted">Loading…</p>;
+  if (error) return <p className="error">Couldn't load your cases: {error}</p>;
+  if (!cases) return <p className="loading">Loading your cases…</p>;
+
+  if (cases.length === 0) {
+    return (
+      <section className="welcome">
+        <p className="eyebrow">When the insurer asks for more</p>
+        <h1>Answer the insurer's document request, one step at a time</h1>
+        <p className="lede">
+          Raahat reads the insurer's request, explains it in plain words, checks your documents, drafts what to ask the hospital,
+          and submits only what you approve. It tells you honestly where things stand: uploaded is not cleared, and cleared is not paid.
+        </p>
+        <a href="#/new" className="button">Start with your claim number</a>
+      </section>
+    );
+  }
+
+  // Cases waiting on you first, then everything else, newest first within each group.
+  const order = { you: 0, raahat: 1, insurer: 2, done: 3 } as const;
+  const sorted = [...cases].sort(
+    (a, b) => order[stateTurn[a.state]] - order[stateTurn[b.state]] || b.updated_at.localeCompare(a.updated_at)
+  );
+  const waiting = cases.filter((c) => stateTurn[c.state] === "you").length;
 
   return (
     <>
-      <h1>Your claim queries</h1>
-      {cases.length === 0 ? (
-        <section className="card empty">
-          <p>No cases yet. When your insurer asks for more documents, start a case and Raahat will help you answer it.</p>
-          <a href="#/new" className="button">Start a case</a>
-        </section>
-      ) : (
-        <ul className="case-list">
-          {cases.map((c) => (
-            <li key={c.id}>
-              <a href={`#/cases/${c.id}`} className="card case-row">
-                <span className="case-claim">{c.claim_id}</span>
-                <span className="case-query">{c.query_text}</span>
-                <span className="chip">{stateLabel[c.state]}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="list-head">
+        <h1>Your cases</h1>
+        <p className="muted">{waiting ? `${waiting} waiting for you` : "Nothing waiting for you right now"}</p>
+      </div>
+      <ul className="case-cards">
+        {sorted.map((c) => (
+          <li key={c.id}>
+            <a href={`#/cases/${c.id}`} className={`case-card turn-${stateTurn[c.state]}`}>
+              <div className="case-card-top">
+                <span className="claim-id claim-id-sm">{c.claim_id}</span>
+                <StatusPill state={c.state} />
+              </div>
+              <p className="case-card-query">{c.understanding?.plainLanguage ?? c.query_text}</p>
+              <Journey index={stageIndexOf(c.state)} compact />
+              <p className="fine">Updated {when(c.updated_at)}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

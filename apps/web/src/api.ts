@@ -63,6 +63,7 @@ export interface Case {
   payment_status: string | null;
   insurer_checked_at: string | null;
   hospital_request: HospitalRequest | null;
+  updated_at: string;
   portal_query_id: string | null;
   insurer_remark: string | null;
   ack_evidence: { ackNo: string; screenshot: string; submittedAt: string; filesListed: string[] } | null;

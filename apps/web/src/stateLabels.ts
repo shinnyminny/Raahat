@@ -13,6 +13,29 @@ export const stateLabel: Record<CaseState, string> = {
   QUERY_REOPENED: "Query reopened by insurer",
 };
 
+// Whose move it is. The status pill's colour encodes this.
+export type Turn = "you" | "raahat" | "insurer" | "done";
+
+export const stateTurn: Record<CaseState, Turn> = {
+  QUERY_RECEIVED: "you",
+  QUERY_UNDERSTOOD: "you",
+  DOCS_MATCHED: "you",
+  HOSPITAL_REQUEST_NEEDED: "you",
+  AWAITING_APPROVAL: "you",
+  APPROVED: "you",
+  SUBMITTING: "raahat",
+  RESPONSE_UPLOADED: "insurer",
+  QUERY_CLEARED: "done",
+  QUERY_REOPENED: "you",
+};
+
+export const turnLabel: Record<Turn, string> = {
+  you: "Your turn",
+  raahat: "Working",
+  insurer: "Insurer's turn",
+  done: "Done",
+};
+
 // Ordered stages shown in the progress strip.
 export const stages: { label: string; states: CaseState[] }[] = [
   { label: "Understand", states: ["QUERY_RECEIVED", "QUERY_UNDERSTOOD"] },
@@ -21,3 +44,7 @@ export const stages: { label: string; states: CaseState[] }[] = [
   { label: "Respond", states: ["SUBMITTING", "RESPONSE_UPLOADED"] },
   { label: "Insurer outcome", states: ["QUERY_CLEARED"] },
 ];
+
+// A cleared query has finished every stage, so the whole journey shows as done.
+export const stageIndexOf = (s: CaseState) =>
+  s === "QUERY_CLEARED" ? stages.length : stages.findIndex((st) => st.states.includes(s));
