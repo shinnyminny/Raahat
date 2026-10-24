@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { api, docTypeLabel, type CaseDetail } from "../api";
+import { stages, stateLabel } from "../stateLabels";
+
+export function CaseView({ id }: { id: string }) {
+  const [detail, setDetail] = useState<CaseDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(() => api.getCase(id).then(setDetail, (e) => setError(e.message)), [id]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  // Runs an action, then refreshes the case. Errors are shown inline.
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      await reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!detail) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
+  const { case: c, documents, events } = detail;
+  const stageIndex = stages.findIndex((s) => s.states.includes(c.state));
+  const matching = new Set(c.match_result?.matchingDocumentIds ?? []);
+
+  return (
+    <>
+      <p><a href="#/">&larr; All cases</a></p>
+      <h1>Claim {c.claim_id}</h1>
+      <ol className="stages" aria-label="Progress">
+        {stages.map((s, i) => (
+          <li key={s.label} className={i < stageIndex ? "done" : i === stageIndex ? "current" : ""}>{s.label}</li>
+        ))}
+      </ol>
+      <p className="chip chip-state">{stateLabel[c.state]}</p>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <section className="card">
+        <h2>What the insurer is asking</h2>
+        <blockquote>{c.query_text}</blockquote>
+        {c.understanding && (
+          <>
+            <h3>What this means</h3>
+            <p>{c.understanding.plainLanguage}</p>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Your documents</h2>
+        {documents.length === 0 && <p className="muted">No documents added yet.</p>}
+        <ul className="checklist">
+          {documents.map((d) => {
+            const ok = matching.has(d.id);
+            return (
+              <li key={d.id} className={ok ? "ok" : ""}>
+                <span className="mark" aria-hidden>{ok ? "✓" : "•"}</span>
+                <span>
+                  <a href={api.fileUrl(c.id, d.id)} target="_blank" rel="noreferrer">{d.original_name}</a>
+                  <span className="muted"> · {docTypeLabel[d.doc_type ?? "other"]}</span>
+                  {ok && <span className="tag">Answers the request</span>}
+                </span>
+              </li>
+            );
+          })}
+          {c.understanding && c.match_result && !c.match_result.satisfied && (
+            <li className="missing">
+              <span className="mark" aria-hidden>✗</span>
+              <span><strong>{docTypeLabel[c.understanding.requiredDocType]}</strong> still needed. None of your documents shows this; it has to come from the hospital.</span>
+            </li>
+          )}
+        </ul>
+        {["QUERY_UNDERSTOOD", "DOCS_MATCHED", "HOSPITAL_REQUEST_NEEDED", "QUERY_REOPENED", "AWAITING_APPROVAL"].includes(c.state) && (
+          <AddDocuments busy={busy} onAdd={(files) => run(async () => {
+            await api.uploadDocuments(c.id, files);
+            await api.match(c.id);
+          })} />
+        )}
+      </section>
+
+      {c.state === "DOCS_MATCHED" && (
+        <PrepareResponse busy={busy} onPrepare={(text) => run(() => api.prepare(c.id, text))} />
+      )}
+
+      {c.state === "AWAITING_APPROVAL" && c.approved_documents && (
+        <section className="card">
+          <h2>Review your response</h2>
+          <p className="muted">Nothing is sent until you approve. These exact files and words will be submitted.</p>
+          <ul className="file-list">
+            {c.approved_documents.map((d) => (
+              <li key={d.id}>
+                <a href={api.fileUrl(c.id, d.id)} target="_blank" rel="noreferrer">{d.name}</a>
+                <code className="hash" title={d.sha256}>{d.sha256.slice(0, 12)}</code>
+              </li>
+            ))}
+          </ul>
+          <blockquote>{c.response_text}</blockquote>
+          <ApproveForm busy={busy} onApprove={() => run(() => api.approve(c.id))} />
+        </section>
+      )}
+
+      {c.state === "APPROVED" && (
+        <ManualSubmit busy={busy} onSubmit={(ack) => run(() => api.submit(c.id, ack))} />
+      )}
+
+      {c.ack_no && (
+        <>
+          <StatusBadges c={detail.case} />
+          <InsurerStatusForm busy={busy} onSave={(s) => run(() => api.insurerStatus(c.id, s))} />
+        </>
+      )}
+
+      <section className="card">
+        <h2>Evidence log</h2>
+        <ol className="events">
+          {events.map((e) => (
+            <li key={e.id}>
+              <time>{new Date(e.created_at).toLocaleString("en-IN")}</time>
+              <span>{e.type.replace(/_/g, " ")}{e.to_state && ` → ${stateLabel[e.to_state as keyof typeof stateLabel] ?? e.to_state}`}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  );
+}
+
+function AddDocuments({ busy, onAdd }: { busy: boolean; onAdd: (files: File[]) => void }) {
+  const [files, setFiles] = useState<File[]>([]);
+  return (
+    <form
+      className="inline-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (files.length) onAdd(files);
+      }}
+    >
+      <label htmlFor="more-docs">Add a document (for example, the one the hospital sends you)</label>
+      <input id="more-docs" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setFiles([...(e.target.files ?? [])])} />
+      <button type="submit" disabled={busy || !files.length}>Add and check again</button>
+    </form>
+  );
+}
+
+function PrepareResponse({ busy, onPrepare }: { busy: boolean; onPrepare: (text: string) => void }) {
+  const [text, setText] = useState("Attached is the itemised final hospital bill requested.");
+  return (
+    <section className="card">
+      <h2>Prepare your reply</h2>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); onPrepare(text); }}>
+        <label htmlFor="reply">Reply to the insurer</label>
+        <textarea id="reply" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="submit" disabled={busy || !text.trim()}>Review next step &rarr;</button>
+      </form>
+    </section>
+  );
+}
+
+function ApproveForm({ busy, onApprove }: { busy: boolean; onApprove: () => void }) {
+  const [checked, setChecked] = useState(false);
+  return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); onApprove(); }}>
+      <label className="checkbox">
+        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+        I approve this response and these exact files.
+      </label>
+      <button type="submit" disabled={busy || !checked}>Approve response &rarr;</button>
+    </form>
+  );
+}
+
+function ManualSubmit({ busy, onSubmit }: { busy: boolean; onSubmit: (ack: string) => void }) {
+  const [ack, setAck] = useState("");
+  return (
+    <section className="card">
+      <h2>Submit on the insurer's website</h2>
+      <p className="muted">Automatic submission comes next. For now, submit on the insurer portal and record the acknowledgement number here.</p>
+      <form className="form" onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(ack); }}>
+        <label htmlFor="ack">Acknowledgement number</label>
+        <input id="ack" value={ack} onChange={(e) => setAck(e.target.value)} placeholder="ACK-KHI-2026-…" required />
+        <button type="submit" disabled={busy}>Record submission</button>
+      </form>
+    </section>
+  );
+}
+
+function StatusBadges({ c }: { c: CaseDetail["case"] }) {
+  const checked = c.insurer_checked_at ? new Date(c.insurer_checked_at).toLocaleString("en-IN") : null;
+  const badges = [
+    { label: "Response uploaded", value: c.ack_no, ok: true },
+    { label: "Query cleared", value: c.insurer_query_status, ok: c.state === "QUERY_CLEARED" },
+    { label: "Claim decision", value: c.claim_decision, ok: false },
+    { label: "Payment", value: c.payment_status, ok: false },
+  ];
+  return (
+    <section className="card">
+      <h2>Where things stand</h2>
+      <div className="badges">
+        {badges.map((b) => (
+          <div key={b.label} className={`badge ${b.ok ? "badge-ok" : b.value ? "badge-info" : ""}`}>
+            <span className="badge-label">{b.label}</span>
+            <span className="badge-value">{b.value ?? "Not yet"}</span>
+          </div>
+        ))}
+      </div>
+      <p className="muted">
+        Insurer's own words, shown as they appear.{checked && ` Last checked ${checked}.`} Uploaded is not the same as cleared.
+      </p>
+    </section>
+  );
+}
+
+function InsurerStatusForm({ busy, onSave }: {
+  busy: boolean;
+  onSave: (s: { queryStatus: string; claimDecision?: string; paymentStatus?: string }) => void;
+}) {
+  const [queryStatus, setQueryStatus] = useState("");
+  const [claimDecision, setClaimDecision] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
+  return (
+    <details className="card">
+      <summary>Record what the insurer's site shows</summary>
+      <p className="muted">Automatic status checks come next. Copy the insurer's wording exactly.</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); onSave({ queryStatus, claimDecision, paymentStatus }); }}>
+        <label htmlFor="qs">Query status</label>
+        <input id="qs" value={queryStatus} onChange={(e) => setQueryStatus(e.target.value)} placeholder="e.g. Resolved" required />
+        <label htmlFor="cd">Claim decision (if shown)</label>
+        <input id="cd" value={claimDecision} onChange={(e) => setClaimDecision(e.target.value)} />
+        <label htmlFor="ps">Payment (if shown)</label>
+        <input id="ps" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)} />
+        <button type="submit" disabled={busy}>Save insurer status</button>
+      </form>
+    </details>
+  );
+}

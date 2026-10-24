@@ -1,0 +1,77 @@
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --text: #1f2a2e;
+  --muted: #66716f;
+  --border: #e2ddd3;
+  --accent: #1f6f5c;
+  --accent-soft: #e3f0eb;
+  --warn: #9a4b10;
+  --warn-soft: #fbeee2;
+  --error: #a4161a;
+  --info-soft: #eef1f6;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+a { color: var(--accent); }
+h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.brand { font-weight: 700; font-size: 1.2rem; color: var(--text); text-decoration: none; }
+.brand-sub { font-weight: 400; font-size: 0.85rem; color: var(--muted); margin-left: 6px; }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+
+.card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.form, .inline-form { display: flex; flex-direction: column; gap: 8px; }
+.inline-form { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border); }
+input, textarea { font: inherit; padding: 8px 10px; border: 1px solid #c9c2b5; border-radius: 6px; background: #fff; }
+button, .button { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 10px 16px; cursor: pointer; text-decoration: none; display: inline-block; align-self: flex-start; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.button-small { padding: 6px 12px; font-size: 0.9rem; }
+.checkbox { display: flex; gap: 8px; align-items: center; }
+summary { cursor: pointer; font-weight: 600; }
+
+.muted { color: var(--muted); }
+.error { color: var(--error); }
+.chip { display: inline-block; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 12px; font-size: 0.85rem; }
+.chip-state { margin: 0 0 16px; }
+.tag { margin-left: 8px; font-size: 0.8rem; color: var(--accent); font-weight: 600; }
+blockquote { margin: 0 0 8px; padding: 8px 12px; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+code.hash { margin-left: 8px; font-size: 0.8rem; color: var(--muted); }
+
+.stages { display: flex; gap: 4px; list-style: none; padding: 0; margin: 0 0 12px; flex-wrap: wrap; }
+.stages li { flex: 1; min-width: 100px; font-size: 0.8rem; padding: 6px 8px; border-top: 4px solid var(--border); color: var(--muted); }
+.stages li.done { border-color: var(--accent); color: var(--text); }
+.stages li.current { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+.checklist, .file-list, .case-list, .events { list-style: none; padding: 0; margin: 0; }
+.checklist li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.checklist li:last-child { border-bottom: 0; }
+.checklist .mark { width: 1.2em; text-align: center; color: var(--muted); }
+.checklist li.ok .mark { color: var(--accent); font-weight: 700; }
+.checklist li.missing { background: var(--warn-soft); color: var(--warn); border-radius: 6px; padding: 8px; }
+.checklist li.missing .mark { color: var(--warn); font-weight: 700; }
+.file-list li { padding: 4px 0; }
+
+.case-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; color: var(--text); text-decoration: none; }
+.case-claim { font-weight: 600; }
+.case-query { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.empty { text-align: center; }
+
+.badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.badge { border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; }
+.badge-label { font-size: 0.8rem; color: var(--muted); }
+.badge-value { font-weight: 600; }
+.badge-ok { background: var(--accent-soft); border-color: var(--accent); }
+.badge-info { background: var(--info-soft); }
+
+.events li { display: flex; gap: 12px; font-size: 0.9rem; padding: 4px 0; }
+.events time { color: var(--muted); white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .case-row { grid-template-columns: 1fr; }
+  .events li { flex-direction: column; gap: 0; }
+}

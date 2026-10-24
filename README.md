@@ -57,4 +57,11 @@ SQLite (Node's built-in `node:sqlite`, Node 22.5+) stores cases, documents and a
 | `POST /api/cases/:id/submit` | `{ackNo}`: record submission (manual until TinyFish) |
 | `POST /api/cases/:id/insurer-status` | `{queryStatus, claimDecision?, paymentStatus?}`: insurer text, verbatim |
 
-Status: mock portal and server MVPs. The web app is added next.
+### Raahat web app
+```bash
+npm run dev:server          # in one terminal
+npm run dev:web             # http://localhost:5173 (proxies /api to :5000)
+```
+Screens: start a case (paste the query, add documents) → plain-language explanation and document checklist → add the hospital's document → review and approve the exact files → record the acknowledgement → separate badges for uploaded / query cleared / claim decision / payment, plus the evidence log.
+
+Status: MVPs of the portal, server and web app. Gemini and TinyFish come next.
