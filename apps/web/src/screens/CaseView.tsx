@@ -162,6 +162,16 @@ export function CaseView({ id }: { id: string }) {
       {c.ack_no && (
         <>
           <StatusBadges c={detail.case} />
+          <section className="card">
+            <h2>Check with the insurer</h2>
+            <p className="muted">TinyFish opens your claim on the insurer's website and copies what it says. Only the insurer's own words can mark the query cleared.</p>
+            {runs.check_status && (runs.check_status.status !== "COMPLETED" || active) && (
+              <RunPanel run={runs.check_status} title="Checking the claim on the insurer's website" />
+            )}
+            <button type="button" disabled={busy || runs.check_status?.status === "RUNNING"} onClick={() => run(() => api.checkStatus(c.id))}>
+              {runs.check_status?.status === "RUNNING" ? "Checking…" : "Check status now"}
+            </button>
+          </section>
           <InsurerStatusForm busy={busy} onSave={(s) => run(() => api.insurerStatus(c.id, s))} />
         </>
       )}
