@@ -37,13 +37,17 @@ npm run reset -w apps/mock-portal   # restore seeded demo state
 - Login: policy `KHI-2026-448812`, password from `PORTAL_PASSWORD` (default `sandbox-demo`).
 - Back office: `/backoffice?key=demo` (key from `BACKOFFICE_KEY`).
 - Flow: login → My Claims → CLM-DEMO-RH-001 → Respond → acknowledgement → back office "Mark query resolved". "Reset demo data" in the back office restores the seed.
-- Storage: a JSON file and `data/uploads/` locally; Upstash Redis when `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`_TOKEN`) are set.
+- Storage: a JSON file and `data/uploads/` locally; Supabase when `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (the `sb_secret_…` key, server-side only) are set. State is one JSON row in `kavach_state`, and uploads go to the private `kavach-uploads` bucket.
 
-**Deploying to Vercel** (TinyFish runs in the cloud, so the portal must be public):
-1. Import the GitHub repo in Vercel, set **Root Directory** to `apps/mock-portal`, and leave the framework preset as "Other".
-2. In the project's **Storage** tab, add an Upstash Redis database and connect it. This sets the `KV_REST_API_*` variables.
-3. Under **Environment Variables**, set `PORTAL_PASSWORD`, `BACKOFFICE_KEY` and `SESSION_SECRET`.
-4. Deploy, then put the URL in `apps/server/.env` as `PORTAL_URL`.
+**Deploying** (TinyFish runs in the cloud, so the portal must be public). The live sandbox is https://kavach-sandbox-portal.vercel.app.
+1. Create a Supabase project (free plan) and run [`apps/mock-portal/supabase/schema.sql`](apps/mock-portal/supabase/schema.sql) in its SQL editor.
+2. Set these on the Vercel project (Root Directory `apps/mock-portal`, framework "Other"):
+   - `SUPABASE_URL`
+   - `SUPABASE_SECRET_KEY`
+   - `PORTAL_PASSWORD`
+   - `BACKOFFICE_KEY`
+   - `SESSION_SECRET`
+3. Deploy with `vercel deploy --prod` from `apps/mock-portal`, then put the URL in `apps/server/.env` as `PORTAL_URL`.
 
 ### TinyFish upload spike
 ```bash

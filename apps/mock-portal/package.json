@@ -9,7 +9,7 @@
     "reset": "node -e \"require('fs').rmSync('data/state.json',{force:true})\""
   },
   "dependencies": {
-    "@upstash/redis": "^1.39.0",
+    "@supabase/supabase-js": "^2.118.0",
     "cookie-session": "^2.1.1",
     "ejs": "^7.0.2",
     "express": "^4.22.3",

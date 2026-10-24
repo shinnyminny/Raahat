@@ -13,7 +13,7 @@
       <td><span class="chip"><%= query.status %></span></td>
       <td>
         <% query.responses.forEach(r => r.files.forEach(f => { %>
-          <a href="/backoffice/uploads/<%= f.storedAs %>?key=<%= key %>" target="_blank"><%= f.name %></a><br>
+          <a href="/backoffice/uploads/<%= f.storedAs %>?key=<%= key %>&type=<%= encodeURIComponent(f.type || 'application/pdf') %>" target="_blank"><%= f.name %></a><br>
         <% })) %>
       </td>
       <td>

@@ -79,7 +79,7 @@ app.post("/claims/:id/queries/:qid/respond", requireLogin, upload.array("documen
   }
   const files = [];
   for (const f of req.files) {
-    files.push({ name: f.originalname, size: f.size, storedAs: await saveUpload(f.buffer) });
+    files.push({ name: f.originalname, size: f.size, type: f.mimetype, storedAs: await saveUpload(f.buffer, f.mimetype) });
   }
   const response = {
     ackNo: `ACK-KHI-2026-${crypto.randomInt(100000, 999999)}`,
@@ -128,7 +128,8 @@ app.post("/backoffice/reset", requireKey, h(async (req, res) => {
 app.get("/backoffice/uploads/:file", requireKey, h(async (req, res) => {
   const file = await readUpload(req.params.file);
   if (!file) return res.status(404).send("File not found");
-  res.type(req.query.type === "jpg" ? "image/jpeg" : "application/pdf").send(file);
+  const allowed = ["application/pdf", "image/jpeg", "image/png"];
+  res.type(allowed.includes(req.query.type) ? req.query.type : "application/octet-stream").send(file);
 }));
 
 app.use((err, _req, res, _next) => {

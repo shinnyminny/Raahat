@@ -1,53 +1,73 @@
-// Portal state and uploaded files. Uses Upstash Redis when its env vars are set (Vercel),
-// otherwise a JSON file and an uploads folder on disk (local dev).
+// Portal state and uploaded files. With Supabase configured (SUPABASE_URL and
+// SUPABASE_SECRET_KEY), state is one JSON row in the kavach_state table and uploads go
+// to the private kavach-uploads bucket (see supabase/schema.sql). Otherwise a JSON file and an
+// uploads folder on disk are used (local dev); on Vercel without Supabase the disk is
+// read-only, so that falls back to /tmp, which lasts only as long as the function instance does.
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Redis } from "@upstash/redis";
+import { createClient } from "@supabase/supabase-js";
 
-const dataDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data");
-const seedPath = path.join(dataDir, "seed.json");
+const bundledDataDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data");
+const seedPath = path.join(bundledDataDir, "seed.json");
+const dataDir = process.env.VERCEL ? path.join(os.tmpdir(), "kavach") : bundledDataDir;
 const statePath = path.join(dataDir, "state.json");
 const uploadsDir = path.join(dataDir, "uploads");
 
-const redisUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const redisToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const redis = redisUrl && redisToken ? new Redis({ url: redisUrl, token: redisToken }) : null;
+const supabaseUrl = process.env.SUPABASE_URL;
+// The secret key (sb_secret_…) or the legacy service_role key; never the publishable key.
+const supabaseKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabase = supabaseUrl && supabaseKey
+  ? createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } })
+  : null;
 
-export const backend = redis ? "redis" : "file";
+export const backend = supabase ? "supabase" : process.env.VERCEL ? "tmp" : "file";
+export const STATE_TABLE = "kavach_state";
+export const UPLOADS_BUCKET = "kavach-uploads";
+const STATE_ID = "demo";
 
-const STATE_KEY = "kavach:state";
-const UPLOAD_TTL_SECONDS = 7 * 24 * 60 * 60;
 const readSeed = () => JSON.parse(fs.readFileSync(seedPath, "utf8"));
 
+const check = ({ data, error }) => {
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  return data;
+};
+
 export async function load() {
-  if (redis) {
-    const state = await redis.get(STATE_KEY);
-    if (state) return state;
+  if (supabase) {
+    const row = check(await supabase.from(STATE_TABLE).select("data").eq("id", STATE_ID).maybeSingle());
+    if (row) return row.data;
     const seed = readSeed();
-    await redis.set(STATE_KEY, seed);
+    await save(seed);
     return seed;
   }
-  if (!fs.existsSync(statePath)) fs.copyFileSync(seedPath, statePath);
+  if (!fs.existsSync(statePath)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.copyFileSync(seedPath, statePath);
+  }
   return JSON.parse(fs.readFileSync(statePath, "utf8"));
 }
 
 export async function save(state) {
-  if (redis) await redis.set(STATE_KEY, state);
-  else fs.writeFileSync(statePath, JSON.stringify(state, null, 2));
+  if (supabase) {
+    check(await supabase.from(STATE_TABLE).upsert({ id: STATE_ID, data: state, updated_at: new Date().toISOString() }));
+  } else {
+    fs.writeFileSync(statePath, JSON.stringify(state, null, 2));
+  }
 }
 
 export async function reset() {
-  if (redis) await redis.del(STATE_KEY);
+  if (supabase) check(await supabase.from(STATE_TABLE).delete().eq("id", STATE_ID));
   else fs.rmSync(statePath, { force: true });
 }
 
 // Stores an uploaded file and returns the id it is kept under.
-export async function saveUpload(buffer) {
+export async function saveUpload(buffer, contentType = "application/octet-stream") {
   const id = crypto.randomUUID();
-  if (redis) {
-    await redis.set(`kavach:upload:${id}`, buffer.toString("base64"), { ex: UPLOAD_TTL_SECONDS });
+  if (supabase) {
+    check(await supabase.storage.from(UPLOADS_BUCKET).upload(id, buffer, { contentType }));
   } else {
     fs.mkdirSync(uploadsDir, { recursive: true });
     fs.writeFileSync(path.join(uploadsDir, id), buffer);
@@ -57,9 +77,9 @@ export async function saveUpload(buffer) {
 
 export async function readUpload(id) {
   if (!/^[\w-]+$/.test(id)) return null;
-  if (redis) {
-    const b64 = await redis.get(`kavach:upload:${id}`);
-    return b64 ? Buffer.from(b64, "base64") : null;
+  if (supabase) {
+    const { data, error } = await supabase.storage.from(UPLOADS_BUCKET).download(id);
+    return error ? null : Buffer.from(await data.arrayBuffer());
   }
   const file = path.join(uploadsDir, id);
   return fs.existsSync(file) ? fs.readFileSync(file) : null;
