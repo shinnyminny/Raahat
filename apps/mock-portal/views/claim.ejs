@@ -18,7 +18,7 @@
 
 <% const openQueries = claim.queries.filter(q => q.status === 'Open' || q.status === 'Reopened').length; %>
 <nav class="tabs" role="tablist" aria-label="Claim sections">
-  <% [['overview', 'Overview'], ['queries', 'Queries' + (openQueries ? ` (${openQueries} open)` : '')], ['documents', 'Documents submitted'], ['history', 'Communication history']].forEach(([key, label]) => { %>
+  <% [['overview', 'Overview'], ['requirements', 'Documents required'], ['queries', 'Queries' + (openQueries ? ` (${openQueries} open)` : '')], ['documents', 'Documents submitted'], ['history', 'Communication history']].forEach(([key, label]) => { %>
     <a role="tab" href="?tab=<%= key %>" aria-selected="<%= tab === key %>" class="<%= tab === key ? 'active' : '' %>"><%= label %></a>
   <% }) %>
 </nav>
@@ -36,6 +36,25 @@
   <% if (openQueries) { %>
     <p class="notice">This claim has <%= openQueries %> open <%= openQueries === 1 ? 'query' : 'queries' %>. <a href="?tab=queries">View and respond</a></p>
   <% } %>
+<% } else if (tab === 'requirements') { %>
+  <h2>Documents required for this claim</h2>
+  <% if (!requirementStatus.length) { %><p class="muted">No further documents are required.</p><% } else { %>
+  <table data-testid="requirements">
+    <thead><tr><th>Document</th><th>What we need</th><th>Status</th></tr></thead>
+    <tbody>
+      <% requirementStatus.forEach(r => { %>
+        <tr data-testid="requirement-<%= r.type %>" data-doc-type="<%= r.type %>">
+          <td><strong><%= DOC_TYPES[r.type] %></strong></td>
+          <td><%= r.text %></td>
+          <td><span class="chip chip-<%= r.status.toLowerCase().replace(/ /g, '-') %>"><%= r.status %></span>
+            <% if (r.remark) { %><br><span class="muted">"<%= r.remark %>"</span><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <% } %>
+  <h2>Guidelines for submitting documents</h2>
+  <ul data-testid="guidelines"><% guidelines.forEach(g => { %><li><%= g %></li><% }) %></ul>
 <% } else if (tab === 'queries') { %>
   <% if (!claim.queries.length) { %><p class="muted">No queries on this claim.</p><% } %>
   <% claim.queries.forEach(q => { %>
@@ -55,14 +74,26 @@
       </p>
       <% q.responses.forEach(r => { %>
         <p class="muted">Response <%= r.ackNo %> submitted <%= new Date(r.submittedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %> (<%= r.files.length %> file(s))</p>
+        <table class="decisions" data-testid="response-<%= r.ackNo %>">
+          <thead><tr><th>File</th><th>Document type</th><th>Decision</th><th>Reviewer's remark</th></tr></thead>
+          <tbody>
+            <% r.files.forEach(f => { %>
+              <tr data-file-name="<%= f.name %>" data-decision="<%= f.decision || 'pending' %>">
+                <td><%= f.name %></td><td><%= f.docTypeLabel || r.docTypeLabel %></td>
+                <td><span class="chip chip-<%= f.decision || 'pending' %>"><%= f.decision === 'accepted' ? 'Accepted' : f.decision === 'rejected' ? 'Rejected' : 'Under review' %></span></td>
+                <td><%= f.remark || '' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
       <% }) %>
     </article>
   <% }) %>
 <% } else if (tab === 'documents') { %>
   <table>
-    <thead><tr><th>Document</th><th>Uploaded on</th></tr></thead>
+    <thead><tr><th>Document</th><th>Type</th><th>Uploaded on</th></tr></thead>
     <tbody>
-      <% claim.documents.forEach(d => { %><tr><td><%= d.name %></td><td><%= d.uploadedOn %></td></tr><% }) %>
+      <% claim.documents.forEach(d => { %><tr><td><%= d.name %></td><td><%= d.type || '' %></td><td><%= d.uploadedOn %></td></tr><% }) %>
     </tbody>
   </table>
 <% } else { %>

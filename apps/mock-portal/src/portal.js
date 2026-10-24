@@ -29,8 +29,11 @@ app.use(
   })
 );
 
+// One response carries the full set of documents, one file per row of the form.
+const MAX_FILES = 8;
+
 // Vercel caps request bodies at 4.5 MB, so files are held in memory and limited to 4 MB.
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 5 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: MAX_FILES } });
 
 // Wraps async handlers so rejected promises reach Express's error handler.
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -156,7 +159,7 @@ app.post("/consent", (req, res) => {
   res.redirect(back.startsWith("/") && !back.startsWith("//") ? back : "/");
 });
 
-const TABS = ["overview", "queries", "documents", "history"];
+const TABS = ["overview", "requirements", "queries", "documents", "history"];
 const DOC_TYPES = {
   itemised_bill: "Itemised final bill",
   discharge_summary: "Discharge summary",
@@ -165,16 +168,29 @@ const DOC_TYPES = {
   clinical_notes: "Operation / clinical notes",
   cancelled_cheque: "Cancelled cheque / passbook",
   payment_receipt: "Payment receipt",
+  bill_summary: "Bill summary",
   other: "Other",
 };
 const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
 
+// Where each required document stands: the latest file of that type decides it.
+function requirementStatus(claim) {
+  const files = claim.queries.flatMap((q) => q.responses.flatMap((r) => r.files));
+  return (claim.requirements ?? []).map((r) => {
+    const last = files.filter((f) => f.docType === r.type).at(-1);
+    if (!last) return { ...r, status: "Pending", remark: null, fileName: null };
+    const status = last.decision === "accepted" ? "Accepted" : last.decision === "rejected" ? "Rejected" : "Under review";
+    return { ...r, status, remark: last.remark ?? null, fileName: last.name };
+  });
+}
+
 app.get("/claims/:id", requireLogin, h(async (req, res) => {
-  const claim = (await autoReview(await load())).claims.find((c) => c.id === req.params.id);
+  const state = await autoReview(await load());
+  const claim = state.claims.find((c) => c.id === req.params.id);
   if (!claim) return res.status(404).send("Claim not found");
   const tab = TABS.includes(req.query.tab) ? req.query.tab : "overview";
-  res.render("claim", { claim, tab });
+  res.render("claim", { claim, tab, guidelines: state.guidelines ?? [], requirementStatus: requirementStatus(claim), DOC_TYPES });
 }));
 
 // The query letter as the insurer would send it, generated on request.
@@ -202,35 +218,43 @@ app.get("/claims/:id/queries/:qid/letter.pdf", requireLogin, h(async (req, res) 
 app.get("/claims/:id/queries/:qid/respond", requireLogin, h(async (req, res) => {
   const { claim, query } = findQuery(await load(), req.params.id, req.params.qid);
   if (!query) return res.status(404).send("Query not found");
-  res.render("respond", { claim, query, error: null });
+  res.render("respond", { claim, query, error: null, rows: MAX_FILES, DOC_TYPES });
 }));
 
-app.post("/claims/:id/queries/:qid/respond", requireLogin, upload.array("documents"), h(async (req, res) => {
+app.post("/claims/:id/queries/:qid/respond", requireLogin, upload.any(), h(async (req, res) => {
   const state = await load();
   const { claim, query } = findQuery(state, req.params.id, req.params.qid);
   if (!query) return res.status(404).send("Query not found");
-  const fail = (error) => res.status(400).render("respond", { claim, query, error });
+  const fail = (error) => res.status(400).render("respond", { claim, query, error, rows: MAX_FILES, DOC_TYPES });
   if (query.status !== "Open" && query.status !== "Reopened") return fail("This query is not open for responses.");
-  if (!DOC_TYPES[req.body.docType]) return fail("Please select the document type.");
-  if (!req.files?.length) return fail("Please attach at least one document.");
-  if (req.files.some((f) => !ALLOWED_TYPES.includes(f.mimetype))) return fail("Only PDF, JPG or PNG files are accepted.");
+  // Each row of the form is a file (file_<n>) with its document type (docType_<n>).
+  const rows = (req.files ?? [])
+    .map((f) => ({ f, n: Number(/^file_(\d+)$/.exec(f.fieldname)?.[1]) }))
+    .filter(({ n }) => Number.isInteger(n))
+    .sort((a, b) => a.n - b.n);
+  if (!rows.length) return fail("Please attach at least one document.");
+  if (rows.some(({ n }) => !DOC_TYPES[req.body[`docType_${n}`]])) return fail("Please select the document type for every file you attach.");
+  if (rows.some(({ f }) => !ALLOWED_TYPES.includes(f.mimetype))) return fail("Only PDF, JPG or PNG files are accepted.");
   if (req.body.declaration !== "yes") return fail("Please confirm the declaration.");
   const files = [];
-  for (const f of req.files) {
-    files.push({ name: f.originalname, size: f.size, type: f.mimetype, storedAs: await saveUpload(f.buffer, f.mimetype) });
+  for (const { f, n } of rows) {
+    const docType = req.body[`docType_${n}`];
+    files.push({
+      name: f.originalname, size: f.size, type: f.mimetype, docType, docTypeLabel: DOC_TYPES[docType],
+      storedAs: await saveUpload(f.buffer, f.mimetype), decision: null, remark: null,
+    });
   }
   const response = {
     ackNo: `ACK-KHI-2026-${crypto.randomInt(100000, 999999)}`,
     submittedAt: new Date().toISOString(),
-    docType: req.body.docType,
-    docTypeLabel: DOC_TYPES[req.body.docType],
+    docTypeLabel: [...new Set(files.map((f) => f.docTypeLabel))].join(", "),
     remarks: (req.body.remarks || "").slice(0, 500),
     files,
   };
   query.responses.push(response);
   query.status = "Responded - Under review";
-  claim.documents.push(...files.map((f) => ({ name: f.name, uploadedOn: today() })));
-  claim.history.push({ on: today(), text: `Response to ${query.id} received (${response.ackNo}). Under review.` });
+  claim.documents.push(...files.map((f) => ({ name: f.name, type: f.docTypeLabel, uploadedOn: today() })));
+  claim.history.push({ on: today(), text: `Response to ${query.id} received (${response.ackNo}, ${files.length} file(s)). Under review.` });
   await save(state);
   res.redirect(`/claims/${claim.id}/queries/${query.id}/ack/${response.ackNo}`);
 }));
@@ -254,22 +278,40 @@ const addDays = (days) => {
 
 function resolveQuery(claim, query) {
   query.status = "Resolved";
+  query.remark = null;
   query.resolvedAt = new Date().toISOString();
   claim.status = "Under review";
   claim.history.push({ on: today(), text: `Query ${query.id} resolved.` });
 }
 
+// Applies a decision to each file of the latest response. Any rejected file reopens the query
+// with the remarks quoted; otherwise the query is resolved.
+function reviewResponse(claim, query, decisions) {
+  const last = query.responses.at(-1);
+  last.files.forEach((f, i) => {
+    const d = decisions[i] ?? { decision: "accepted" };
+    f.decision = d.decision === "rejected" ? "rejected" : "accepted";
+    f.remark = f.decision === "rejected" ? d.remark || "This document does not meet the requirement." : null;
+  });
+  const rejected = last.files.filter((f) => f.decision === "rejected");
+  if (rejected.length) reopenQuery(claim, query, rejected.map((f) => `${f.name}: ${f.remark}`).join(" "));
+  else resolveQuery(claim, query);
+}
+
 function reopenQuery(claim, query, remark) {
   query.status = "Reopened";
+  query.resolvedAt = null;
   query.remark = remark;
   query.dueBy = addDays(7);
   claim.status = "Query raised";
   claim.history.push({ on: today(), text: `Query ${query.id} reopened: ${remark}` });
 }
 
-// Sandbox auto-reviewer: 60 seconds after a response, accept it if the document type matches
-// what the query expects, otherwise reopen the query with a remark. Runs whenever pages load.
+// Sandbox auto-reviewer: 60 seconds after a response, check each file against the claim's
+// required documents. A provisional or unsigned print of a document that must be signed is
+// rejected, and a required document still missing reopens the query. Runs whenever pages load.
 const AUTO_REVIEW_AFTER_MS = 60 * 1000;
+const UNSIGNED = /provisional|unsigned|draft/i;
 async function autoReview(state) {
   if (!state.settings?.autoReview) return state;
   let changed = false;
@@ -278,8 +320,19 @@ async function autoReview(state) {
       const last = query.responses.at(-1);
       if (query.status !== "Responded - Under review" || !last) continue;
       if (Date.now() - new Date(last.submittedAt).getTime() < AUTO_REVIEW_AFTER_MS) continue;
-      if (last.docType === query.expects) resolveQuery(claim, query);
-      else reopenQuery(claim, query, `The document submitted (${last.docTypeLabel}) is not what was requested. Please submit the ${DOC_TYPES[query.expects] ?? "requested document"}.`);
+      const reqs = claim.requirements?.length ? claim.requirements : [{ type: query.expects }];
+      reviewResponse(claim, query, last.files.map((f) => {
+        const r = reqs.find((x) => x.type === f.docType);
+        if (r?.signed && UNSIGNED.test(f.name)) {
+          return { decision: "rejected", remark: `This is a provisional print. Please submit the ${DOC_TYPES[r.type].toLowerCase()} signed and stamped by the hospital.` };
+        }
+        return { decision: "accepted" };
+      }));
+      const missing = claim.requirements?.length ? requirementStatus(claim).filter((r) => r.status === "Pending") : [];
+      if (query.status === "Resolved" && missing.length) {
+        claim.history.pop(); // replace the "resolved" entry
+        reopenQuery(claim, query, `Still required: ${missing.map((r) => DOC_TYPES[r.type]).join(", ")}.`);
+      }
       changed = true;
     }
   }
@@ -297,7 +350,21 @@ app.post("/backoffice/claims/:id/queries/:qid/resolve", requireKey, h(async (req
   const state = await load();
   const { claim, query } = findQuery(state, req.params.id, req.params.qid);
   if (!query) return res.status(404).send("Query not found");
-  resolveQuery(claim, query);
+  // Resolving accepts every file of the latest response.
+  if (query.responses.length) reviewResponse(claim, query, []);
+  else resolveQuery(claim, query);
+  await save(state);
+  backToOffice(req, res);
+}));
+
+app.post("/backoffice/claims/:id/queries/:qid/review", requireKey, h(async (req, res) => {
+  const state = await load();
+  const { claim, query } = findQuery(state, req.params.id, req.params.qid);
+  if (!query?.responses.length) return res.status(404).send("Query not found");
+  reviewResponse(claim, query, query.responses.at(-1).files.map((_f, i) => ({
+    decision: req.body[`decision_${i}`],
+    remark: String(req.body[`remark_${i}`] || "").trim().slice(0, 300),
+  })));
   await save(state);
   backToOffice(req, res);
 }));

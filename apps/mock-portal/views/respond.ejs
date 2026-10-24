@@ -3,22 +3,29 @@
 <h1>Respond to query <%= query.id %></h1>
 <blockquote><%= query.text %></blockquote>
 <% if (query.remark) { %><p class="remark"><strong>Reviewer's remark:</strong> <%= query.remark %></p><% } %>
+<% if (claim.requirements?.length) { %>
+  <p class="muted">Documents required for this claim: <%= claim.requirements.map(r => DOC_TYPES[r.type]).join(', ') %>. <a href="/claims/<%= claim.id %>?tab=requirements">Details</a></p>
+<% } %>
 <% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
 <form method="post" enctype="multipart/form-data" class="card form">
-  <label for="docType">Document type</label>
-  <select id="docType" name="docType" required data-testid="doc-type">
-    <option value="">Select…</option>
-    <option value="itemised_bill">Itemised final bill</option>
-    <option value="discharge_summary">Discharge summary</option>
-    <option value="investigation_report">Investigation report (lab / imaging)</option>
-    <option value="pharmacy_bill">Pharmacy bill with prescription</option>
-    <option value="clinical_notes">Operation / clinical notes</option>
-    <option value="cancelled_cheque">Cancelled cheque / passbook</option>
-    <option value="payment_receipt">Payment receipt</option>
-    <option value="other">Other</option>
-  </select>
-  <label for="documents">Documents (PDF, JPG or PNG, up to 4 MB each)</label>
-  <input id="documents" name="documents" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple data-testid="documents">
+  <p><strong>Attach each document on its own row and choose its type.</strong> PDF, JPG or PNG, up to 4 MB each. Leave unused rows empty.</p>
+  <table class="file-rows" data-testid="file-rows">
+    <thead><tr><th>#</th><th>File</th><th>Document type</th></tr></thead>
+    <tbody>
+      <% for (let i = 0; i < rows; i++) { %>
+        <tr data-testid="file-row-<%= i %>">
+          <td><%= i + 1 %></td>
+          <td><input name="file_<%= i %>" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-label="File <%= i + 1 %>" data-testid="file-<%= i %>"></td>
+          <td>
+            <select name="docType_<%= i %>" aria-label="Document type for file <%= i + 1 %>" data-testid="doc-type-<%= i %>">
+              <option value="">Select…</option>
+              <% Object.entries(DOC_TYPES).forEach(([value, label]) => { %><option value="<%= value %>"><%= label %></option><% }) %>
+            </select>
+          </td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
   <label for="remarks">Remarks (optional, up to 500 characters)</label>
   <textarea id="remarks" name="remarks" maxlength="500" rows="4" data-testid="remarks"></textarea>
   <label class="checkbox">

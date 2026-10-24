@@ -52,6 +52,8 @@ export interface PortalStatus {
   reviewerRemark: string | null;
   claimDecision: string | null;
   paymentStatus: string | null;
+  // Files of the latest response the insurer rejected, with its remark word for word.
+  rejectedDocuments?: { fileName: string; remark: string }[];
 }
 
 export function checkStatusTask(claimId: string, queryId: string) {
@@ -62,6 +64,7 @@ export function checkStatusTask(claimId: string, queryId: string) {
       `Copy the exact words shown on the page. On the "Overview" tab: the claim status, the "Claim decision" and the "Payment" values ` +
       `(use null when they say "Not decided yet" or "Not paid yet"). Then open the "Queries" tab: the status of query ${queryId}, ` +
       `and the reviewer's remark on that query if one is shown (otherwise null). ` +
+      `Under that query, the latest response lists each file with a decision: return every file whose decision is "Rejected" as rejectedDocuments, with the file name and the reviewer's remark for that file exactly as written (an empty list if none). ` +
       `Do not infer anything that is not written on the page. Do not click "Respond" and do not change anything.` + loginNote,
     output_schema: {
       type: "object",
@@ -72,8 +75,12 @@ export function checkStatusTask(claimId: string, queryId: string) {
         reviewerRemark: { type: "string", nullable: true },
         claimDecision: { type: "string", nullable: true },
         paymentStatus: { type: "string", nullable: true },
+        rejectedDocuments: {
+          type: "array",
+          items: { type: "object", properties: { fileName: { type: "string" }, remark: { type: "string" } }, required: ["fileName", "remark"] },
+        },
       },
-      required: ["claimStatus", "queryStatus", "reviewerRemark", "claimDecision", "paymentStatus"],
+      required: ["claimStatus", "queryStatus", "reviewerRemark", "claimDecision", "paymentStatus", "rejectedDocuments"],
     },
   };
 }

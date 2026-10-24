@@ -17,6 +17,14 @@
     "otpLogin": false,
     "autoReview": false
   },
+  "guidelines": [
+    "Clear scans or photos are accepted; originals are not needed unless we ask for them.",
+    "Every bill must carry the hospital stamp and the signature of the billing officer.",
+    "Each document must show the patient name and the admission (IP) number.",
+    "Upload all the documents in one response; tag each file with its document type.",
+    "Respond by the due date shown on the query, or the claim may be closed.",
+    "Medicines bought outside the hospital need the prescription that ordered them."
+  ],
   "claims": [
     {
       "id": "CLM-DEMO-RH-001",
@@ -73,6 +81,21 @@
           "remark": null,
           "responses": []
         }
+      ],
+      "requirements": [
+        {
+          "type": "discharge_summary",
+          "text": "Discharge summary issued by the hospital, with the final diagnosis, treatment given and dates of admission and discharge."
+        },
+        {
+          "type": "itemised_bill",
+          "text": "Itemised final hospital bill with the break-up of room rent, pharmacy, consumables, investigations and professional fees, signed and stamped by the hospital.",
+          "signed": true
+        },
+        {
+          "type": "payment_receipt",
+          "text": "Final payment receipt from the hospital for the amount paid."
+        }
       ]
     },
     {
@@ -126,6 +149,21 @@
           "remark": null,
           "responses": []
         }
+      ],
+      "requirements": [
+        {
+          "type": "investigation_report",
+          "text": "Imaging reports done before the surgery that support the need for the procedure."
+        },
+        {
+          "type": "discharge_summary",
+          "text": "Discharge summary issued by the hospital, with the final diagnosis, treatment given and dates of admission and discharge."
+        },
+        {
+          "type": "itemised_bill",
+          "text": "Itemised final hospital bill with the break-up of room rent, pharmacy, consumables, investigations and professional fees, signed and stamped by the hospital.",
+          "signed": true
+        }
       ]
     },
     {
@@ -178,6 +216,22 @@
           "status": "Open",
           "remark": null,
           "responses": []
+        }
+      ],
+      "requirements": [
+        {
+          "type": "clinical_notes",
+          "text": "Operation theatre notes for the procedure, signed by the operating surgeon.",
+          "signed": true
+        },
+        {
+          "type": "discharge_summary",
+          "text": "Discharge summary issued by the hospital, with the final diagnosis, treatment given and dates of admission and discharge."
+        },
+        {
+          "type": "itemised_bill",
+          "text": "Itemised final hospital bill with the break-up of room rent, pharmacy, consumables, investigations and professional fees, signed and stamped by the hospital.",
+          "signed": true
         }
       ]
     },
@@ -240,6 +294,21 @@
           "remark": null,
           "responses": []
         }
+      ],
+      "requirements": [
+        {
+          "type": "cancelled_cheque",
+          "text": "Cancelled cheque or first page of the passbook of the proposer, showing the account number and IFSC."
+        },
+        {
+          "type": "discharge_summary",
+          "text": "Discharge summary issued by the hospital, with the final diagnosis, treatment given and dates of admission and discharge."
+        },
+        {
+          "type": "itemised_bill",
+          "text": "Itemised final hospital bill with the break-up of room rent, pharmacy, consumables, investigations and professional fees, signed and stamped by the hospital.",
+          "signed": true
+        }
       ]
     },
     {
@@ -293,6 +362,20 @@
           "remark": null,
           "responses": []
         }
+      ],
+      "requirements": [
+        {
+          "type": "pharmacy_bill",
+          "text": "Bills for the medicines bought outside the hospital, with the prescription that ordered them."
+        },
+        {
+          "type": "discharge_summary",
+          "text": "Discharge summary issued by the hospital, with the final diagnosis, treatment given and dates of admission and discharge."
+        },
+        {
+          "type": "payment_receipt",
+          "text": "Final payment receipt from the hospital for the amount paid."
+        }
       ]
     },
     {
@@ -342,6 +425,21 @@
           "remark": null,
           "responses": []
         }
+      ],
+      "requirements": [
+        {
+          "type": "investigation_report",
+          "text": "Investigation reports confirming dengue (NS1 antigen or IgM) and the platelet counts during the stay."
+        },
+        {
+          "type": "discharge_summary",
+          "text": "Discharge summary issued by the hospital, with the final diagnosis, treatment given and dates of admission and discharge."
+        },
+        {
+          "type": "itemised_bill",
+          "text": "Itemised final hospital bill with the break-up of room rent, pharmacy, consumables, investigations and professional fees, signed and stamped by the hospital.",
+          "signed": true
+        }
       ]
     },
     {
@@ -390,6 +488,21 @@
           "status": "Open",
           "remark": null,
           "responses": []
+        }
+      ],
+      "requirements": [
+        {
+          "type": "discharge_summary",
+          "text": "Discharge summary issued by the hospital, with the final diagnosis, treatment given and dates of admission and discharge."
+        },
+        {
+          "type": "itemised_bill",
+          "text": "Itemised final hospital bill with the break-up of room rent, pharmacy, consumables, investigations and professional fees, signed and stamped by the hospital.",
+          "signed": true
+        },
+        {
+          "type": "payment_receipt",
+          "text": "Final payment receipt from the hospital for the amount paid."
         }
       ]
     },
@@ -476,7 +589,8 @@
             }
           ]
         }
-      ]
+      ],
+      "requirements": []
     }
   ]
 }

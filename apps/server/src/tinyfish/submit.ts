@@ -10,9 +10,9 @@ import { connect, gotoSignedIn, login, portalConfig } from "./portal.js";
 export interface SubmitInput {
   claimId: string;
   queryId: string;
-  docType: string; // Raahat document type of the approved files
   responseText: string;
-  files: { name: string; mimeType: string; storedAs: string }[];
+  // Each approved file with its Raahat document type; one row of the insurer's form per file.
+  files: { name: string; mimeType: string; storedAs: string; docType: string }[];
 }
 
 // The portal's "Document type" options for Raahat's document types.
@@ -20,6 +20,7 @@ const PORTAL_DOC_TYPE: Record<string, string> = {
   itemised_bill: "itemised_bill",
   discharge_summary: "discharge_summary",
   payment_receipt: "payment_receipt",
+  bill_summary: "bill_summary",
   investigation_report: "investigation_report",
   pharmacy_bill: "pharmacy_bill",
   clinical_notes: "clinical_notes",
@@ -52,14 +53,15 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
       await necessaryOnly.click();
       await necessaryOnly.waitFor({ state: "detached" }); // the page reloads without the banner
     }
-    const fileInput = page.locator('[data-testid="documents"]');
-    if (!(await fileInput.count())) throw new Error("The insurer's response form was not found on the page");
+    const rows = await page.locator('[data-testid="file-rows"] tbody tr').count();
+    if (!rows) throw new Error("The insurer's response form was not found on the page");
+    if (input.files.length > rows) throw new Error(`The insurer's form takes ${rows} files; ${input.files.length} were approved`);
 
-    progress(`Attaching ${input.files.length} approved file(s)…`);
-    await page.selectOption('[data-testid="doc-type"]', PORTAL_DOC_TYPE[input.docType] ?? "other");
-    await fileInput.setInputFiles(
-      input.files.map((f) => ({ name: f.name, mimeType: f.mimeType, buffer: fs.readFileSync(path.join(uploadsDir, f.storedAs)) }))
-    );
+    progress(`Attaching ${input.files.length} approved file(s), one per row…`);
+    for (const [i, f] of input.files.entries()) {
+      await page.setInputFiles(`[data-testid="file-${i}"]`, { name: f.name, mimeType: f.mimeType, buffer: fs.readFileSync(path.join(uploadsDir, f.storedAs)) });
+      await page.selectOption(`[data-testid="doc-type-${i}"]`, PORTAL_DOC_TYPE[f.docType] ?? "other");
+    }
     await page.fill('[data-testid="remarks"]', input.responseText);
     // The caregiver approved these exact files as genuine hospital documents in Raahat.
     await page.check('[data-testid="declaration"]');

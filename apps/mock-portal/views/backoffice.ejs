@@ -31,19 +31,32 @@
       <article class="query">
         <header><strong><%= q.id %></strong> <span class="chip"><%= q.status %></span> <span class="muted">expects: <%= q.expects %></span></header>
         <p class="muted"><%= q.text %></p>
-        <% q.responses.forEach(r => { %>
-          <p>
-            <%= r.ackNo %> &middot; <%= r.docTypeLabel %> &middot;
-            <% r.files.forEach(f => { %>
-              <a href="/backoffice/uploads/<%= f.storedAs %>?key=<%= key %>&type=<%= encodeURIComponent(f.type || 'application/pdf') %>" target="_blank"><%= f.name %></a>
-            <% }) %>
-            <% if (r.remarks) { %><br><span class="muted">"<%= r.remarks %>"</span><% } %>
-          </p>
+        <% q.responses.forEach((r, ri) => { const latest = ri === q.responses.length - 1 && q.status === 'Responded - Under review'; %>
+          <p><%= r.ackNo %> &middot; <%= new Date(r.submittedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %><% if (r.remarks) { %> &middot; <span class="muted">"<%= r.remarks %>"</span><% } %></p>
+          <% if (latest) { %><form method="post" action="/backoffice/claims/<%= claim.id %>/queries/<%= q.id %>/review?key=<%= key %>"><% } %>
+          <table class="decisions">
+            <thead><tr><th>File</th><th>Type</th><th>Decision</th><th>Remark</th></tr></thead>
+            <tbody>
+              <% r.files.forEach((f, i) => { %>
+                <tr>
+                  <td><a href="/backoffice/uploads/<%= f.storedAs %>?key=<%= key %>&type=<%= encodeURIComponent(f.type || 'application/pdf') %>" target="_blank"><%= f.name %></a></td>
+                  <td><%= f.docTypeLabel || r.docTypeLabel %></td>
+                  <% if (latest) { %>
+                    <td><select name="decision_<%= i %>" data-testid="decision-<%= i %>"><option value="accepted">Accept</option><option value="rejected">Reject</option></select></td>
+                    <td><input name="remark_<%= i %>" size="36" placeholder="Reason, if rejected" data-testid="remark-<%= i %>"></td>
+                  <% } else { %>
+                    <td><span class="chip chip-<%= f.decision || 'pending' %>"><%= f.decision || 'not reviewed' %></span></td><td><%= f.remark || '' %></td>
+                  <% } %>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <% if (latest) { %><button type="submit" data-testid="save-review">Save review</button> <span class="muted">Any rejected file reopens the query with its remark; all accepted resolves it.</span></form><% } %>
         <% }) %>
         <% if (q.status === 'Responded - Under review') { %>
           <div class="toolbar">
             <form method="post" action="/backoffice/claims/<%= claim.id %>/queries/<%= q.id %>/resolve?key=<%= key %>">
-              <button type="submit">Mark query resolved</button>
+              <button type="submit">Accept all and resolve</button>
             </form>
             <form method="post" action="/backoffice/claims/<%= claim.id %>/queries/<%= q.id %>/reopen?key=<%= key %>" class="toolbar">
               <input name="remark" size="44" placeholder="Remark, e.g. Uploaded document is a bill summary; itemised bill still required.">
