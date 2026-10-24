@@ -57,6 +57,9 @@ code.hash { margin-left: 8px; font-size: 0.8rem; color: var(--muted); }
 .file-list li { padding: 4px 0; }
 .doc-summary, .doc-verdict { display: block; font-size: 0.85rem; color: var(--muted); }
 .doc-verdict { color: var(--warn); }
+.letter { white-space: pre-wrap; font: 0.9rem/1.5 ui-monospace, monospace; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin: 0 0 8px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.button-secondary { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
 .must-contain { margin: 0 0 8px; padding-left: 20px; }
 .next-step { background: var(--info-soft); border-radius: 6px; padding: 8px 12px; margin: 8px 0 0; }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, docTypeLabel, type CaseDetail } from "../api";
+import { api, docTypeLabel, type CaseDetail, type HospitalRequest } from "../api";
 import { stages, stateLabel } from "../stateLabels";
 
 export function CaseView({ id }: { id: string }) {
@@ -99,8 +99,16 @@ export function CaseView({ id }: { id: string }) {
         )}
       </section>
 
+      {(c.state === "HOSPITAL_REQUEST_NEEDED" || c.state === "QUERY_REOPENED") && (
+        <HospitalRequestCard
+          request={c.hospital_request}
+          busy={busy}
+          onDraft={() => run(() => api.hospitalRequest(c.id))}
+        />
+      )}
+
       {c.state === "DOCS_MATCHED" && (
-        <PrepareResponse busy={busy} onPrepare={(text) => run(() => api.prepare(c.id, text))} />
+        <PrepareResponse caseId={c.id} busy={busy} onPrepare={(text) => run(() => api.prepare(c.id, text))} />
       )}
 
       {c.state === "AWAITING_APPROVAL" && c.approved_documents && (
@@ -163,14 +171,60 @@ function AddDocuments({ busy, onAdd }: { busy: boolean; onAdd: (files: File[]) =
   );
 }
 
-function PrepareResponse({ busy, onPrepare }: { busy: boolean; onPrepare: (text: string) => void }) {
-  const [text, setText] = useState("Attached is the itemised final hospital bill requested.");
+function HospitalRequestCard({ request, busy, onDraft }: {
+  request: HospitalRequest | null;
+  busy: boolean;
+  onDraft: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const full = request ? `Subject: ${request.subject}\n\n${request.body}` : "";
+  const copy = async () => {
+    await navigator.clipboard.writeText(full);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([full], { type: "text/plain" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "request-to-hospital.txt" });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <section className="card">
+      <h2>Ask the hospital</h2>
+      <p className="muted">Only the hospital can issue this document. Raahat drafts the request; you send it yourself, by email or at the billing desk.</p>
+      {!request ? (
+        <button type="button" onClick={onDraft} disabled={busy}>{busy ? "Drafting…" : "Draft request to hospital"}</button>
+      ) : (
+        <>
+          <pre className="letter">{full}</pre>
+          <div className="actions">
+            <button type="button" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+            <button type="button" className="button-secondary" onClick={download}>Download .txt</button>
+            <button type="button" className="button-secondary" onClick={onDraft} disabled={busy}>Redraft</button>
+          </div>
+          <p className="muted">When the hospital sends the document, add it under "Your documents" above.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function PrepareResponse({ caseId, busy, onPrepare }: { caseId: string; busy: boolean; onPrepare: (text: string) => void }) {
+  const [text, setText] = useState("");
+  const [drafting, setDrafting] = useState(true);
+  useEffect(() => {
+    api.draftResponse(caseId)
+      .then((d) => setText((t) => t || d.text))
+      .catch(() => setText((t) => t || "Attached is the document requested."))
+      .finally(() => setDrafting(false));
+  }, [caseId]);
   return (
     <section className="card">
       <h2>Prepare your reply</h2>
       <form className="form" onSubmit={(e) => { e.preventDefault(); onPrepare(text); }}>
         <label htmlFor="reply">Reply to the insurer</label>
-        <textarea id="reply" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea id="reply" rows={3} maxLength={500} value={text} placeholder={drafting ? "Drafting a reply…" : ""} onChange={(e) => setText(e.target.value)} />
         <button type="submit" disabled={busy || !text.trim()}>Review next step &rarr;</button>
       </form>
     </section>

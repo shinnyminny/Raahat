@@ -113,6 +113,8 @@ export const api = {
   },
   understand: (id: string) => post<Case>(`/cases/${id}/understand`),
   match: (id: string) => post<Case>(`/cases/${id}/match`),
+  hospitalRequest: (id: string) => post<Case>(`/cases/${id}/hospital-request`),
+  draftResponse: (id: string) => post<{ text: string; source: string }>(`/cases/${id}/draft-response`),
   prepare: (id: string, responseText: string) => post<Case>(`/cases/${id}/prepare`, { responseText }),
   approve: (id: string) => post<Case>(`/cases/${id}/approve`, { confirm: true }),
   submit: (id: string, ackNo: string) => post<Case>(`/cases/${id}/submit`, { ackNo }),

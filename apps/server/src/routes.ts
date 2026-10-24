@@ -11,6 +11,7 @@ import {
 } from "./cases.js";
 import { CaseState, stateFromInsurerQueryStatus } from "./state.js";
 import { classifyDocument } from "./ai/classifyDocument.js";
+import { draftHospitalRequest, draftResponse } from "./ai/drafts.js";
 import { interpretQuery } from "./ai/interpretQuery.js";
 import { matchDocuments } from "./match.js";
 import type { Understanding } from "./stub/understand.js";
@@ -118,6 +119,28 @@ api.post("/cases/:id/match", h((req, res) => {
   const result = matchDocuments(understanding, listDocuments(c.id).map(presentDoc));
   const to = result.satisfied ? CaseState.DOCS_MATCHED : CaseState.HOSPITAL_REQUEST_NEEDED;
   res.json(present(transition(c.id, to, { match_result: JSON.stringify(result) }, result)));
+}));
+
+// Drafts a request to the hospital for the missing document. The caregiver sends it.
+api.post("/cases/:id/hospital-request", h(async (req, res) => {
+  const c = loadCase(req.params.id);
+  const understanding = parse(c.understanding) as Understanding | null;
+  if (!understanding) throw new HttpError(409, "Understand the query before drafting a request");
+  const docs = listDocuments(c.id).map(presentDoc);
+  const request = await draftHospitalRequest(c.claim_id, understanding, docs.map((d) => d.classification));
+  updateFields(c.id, { hospital_request: JSON.stringify(request) });
+  logEvent(c.id, "hospital_request_drafted", { subject: request.subject, source: request.source });
+  res.json(present(getCase(c.id)!));
+}));
+
+// Suggests reply text for the insurer; nothing is stored until the caregiver prepares it.
+api.post("/cases/:id/draft-response", h(async (req, res) => {
+  const c = loadCase(req.params.id);
+  const understanding = parse(c.understanding) as Understanding | null;
+  if (!understanding) throw new HttpError(409, "Understand the query first");
+  const ids: string[] = parse(c.match_result)?.matchingDocumentIds ?? [];
+  const names = ids.map((id) => getDocument(id)?.original_name).filter(Boolean) as string[];
+  res.json(await draftResponse(understanding, names));
 }));
 
 // Proposes the response text and exact files for the caregiver to review.
