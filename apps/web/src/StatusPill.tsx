@@ -16,7 +16,7 @@ export function StatusPill({ c }: { c: PillCase }) {
 }
 
 export function Journey({ index, compact = false }: { index: number; compact?: boolean }) {
-  const labels = ["Understand", "Find document", "Review", "Respond", "Insurer outcome"];
+  const labels = ["Understand", "Find documents", "Review", "Respond", "Insurer outcome"];
   return (
     <ol className={`journey${compact ? " journey-compact" : ""}`} aria-label="Progress">
       {labels.map((l, i) => (

@@ -15,11 +15,97 @@ export interface Understanding {
   source: "stub" | "gemini";
 }
 
+export type RequirementStatus = "accepted" | "ready" | "rejected" | "missing";
+
+export interface RequirementVerdict {
+  id: string;
+  type: string;
+  document: string;
+  text: string;
+  signed?: boolean;
+  status: RequirementStatus;
+  documentIds: string[];
+  reason: string;
+  insurerRemark: string | null;
+  warning: string | null;
+  notHeld: boolean;
+}
+
+export interface DocumentVerdict {
+  id: string;
+  needed: boolean;
+  requirementId: string | null;
+  reason: string;
+}
+
 export interface MatchResult {
   satisfied: boolean;
   matchingDocumentIds: string[];
   verdicts?: { id: string; satisfies: boolean; reason: string }[];
   reason: string;
+  requirements?: RequirementVerdict[];
+  documents?: DocumentVerdict[];
+}
+
+export interface CatalogEntry {
+  id: string;
+  name: string;
+  city?: string;
+  portalName?: string;
+  live: boolean;
+  portalUrl: string | null;
+}
+
+export interface Requirement {
+  id: string;
+  type: string;
+  document: string;
+  text: string;
+  signed?: boolean;
+}
+
+export interface HospitalPatient {
+  found: boolean;
+  name: string | null;
+  uhid: string | null;
+  ageSex: string | null;
+  dateOfBirth: string | null;
+  bloodGroup: string | null;
+  mobile: string | null;
+  address: string | null;
+  policyNo: string | null;
+  admission: {
+    ipNumber: string;
+    admitted: string | null;
+    discharged: string | null;
+    ward: string | null;
+    consultant: string | null;
+    diagnosis: string | null;
+    procedure: string | null;
+    finalBillNo: string | null;
+  } | null;
+  documents: { title: string; type: string; issued: string | null; status: string | null }[];
+}
+
+export interface CasePatient {
+  fromInsurer?: { name: string; hospital: string; admittedOn: string | null; dischargedOn: string | null };
+  hospital: HospitalPatient | null;
+  notFound?: boolean;
+  readAt?: string;
+}
+
+export interface PortalRequirements {
+  claimNumber: string;
+  claimStatus: string;
+  patientName: string;
+  hospitalName: string;
+  admittedOn: string | null;
+  dischargedOn: string | null;
+  queryId: string;
+  queryStatus: string;
+  queryText: string;
+  requirements: { document: string; details: string; status: string | null }[];
+  guidelines: string[];
 }
 
 export interface Classification {
@@ -68,6 +154,14 @@ export interface Case {
   insurer_remark: string | null;
   ack_evidence: { ackNo: string; screenshot: string; submittedAt: string; filesListed: string[] } | null;
   created_at: string;
+  requirements: Requirement[] | null;
+  guidelines: { items: string[]; readAt: string; runId: string } | null;
+  patient: CasePatient | null;
+  not_held: string[];
+  rejections: Record<string, string | null>;
+  accepted_document_ids: string[];
+  insurer: CatalogEntry | null;
+  hospital: CatalogEntry | null;
 }
 
 export interface Doc {
@@ -78,6 +172,7 @@ export interface Doc {
   sha256: string;
   doc_type: string | null;
   classification: Classification | null;
+  source: { kind: "hospital"; hospital: string; portal?: string; title: string; certified: boolean; requestNo: string | null; fetchedAt: string } | null;
   created_at: string;
 }
 
@@ -92,7 +187,7 @@ export interface Event {
 
 export interface Run<R = unknown> {
   id: string;
-  kind: "read_query" | "submit" | "check_status" | "guidance";
+  kind: "read_query" | "read_requirements" | "read_patient" | "fetch_hospital" | "submit" | "check_status" | "guidance";
   status: "RUNNING" | "COMPLETED" | "FAILED";
   streaming_url: string | null;
   progress: string[];
@@ -123,7 +218,7 @@ export interface CaseDetail {
   case: Case;
   documents: Doc[];
   events: Event[];
-  runs: { submit: Run | null; check_status: Run | null };
+  runs: { submit: Run | null; check_status: Run | null; read_patient: Run | null; fetch_hospital: Run | null };
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -139,9 +234,14 @@ const post = <T>(path: string, data: unknown = {}) =>
 export const api = {
   listCases: () => call<Case[]>("/cases"),
   getCase: (id: string) => call<CaseDetail>(`/cases/${id}`),
-  createCase: (claimId: string, queryText: string, portalQueryId?: string, fetchRunId?: string) =>
-    post<Case>("/cases", { claimId, queryText, portalQueryId, fetchRunId }),
+  catalog: () => call<{ insurers: CatalogEntry[]; hospitals: CatalogEntry[] }>("/catalog"),
+  createCase: (c: { claimId: string; queryText?: string; portalQueryId?: string; fetchRunId?: string; insurerId?: string; hospitalId?: string }) =>
+    post<Case>("/cases", c),
   fetchQuery: (claimId: string) => post<{ runId: string }>("/portal/fetch-query", { claimId }),
+  readRequirements: (claimId: string, insurerId: string) => post<{ runId: string }>("/portal/read-requirements", { claimId, insurerId }),
+  readPatient: (id: string) => post<{ runId: string }>(`/cases/${id}/read-patient`),
+  setNotHeld: (id: string, reqId: string, notHeld: boolean) => post<Case>(`/cases/${id}/requirements/${reqId}/not-held`, { notHeld }),
+  fetchHospital: (id: string) => post<{ runId: string }>(`/cases/${id}/fetch-hospital`),
   getRun: <R,>(runId: string) => call<Run<R>>(`/runs/${runId}`),
   submitWithTinyFish: (id: string) => post<{ runId: string }>(`/cases/${id}/submit`, {}),
   checkStatus: (id: string) => post<{ runId: string }>(`/cases/${id}/check-status`),

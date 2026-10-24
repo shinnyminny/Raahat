@@ -81,7 +81,7 @@ input, textarea, select {
   border: 1px solid #b9c5c1; border-radius: 10px; padding: 10px 12px; min-height: 44px;
 }
 textarea { resize: vertical; line-height: 1.5; }
-input[type="file"] { padding: 8px; background: var(--paper); border-style: dashed; }
+input[type="file"] { padding: 8px; background: var(--paper); border-style: dashed; min-width: 0; max-width: 100%; }
 label { display: block; font-size: 0.92rem; color: var(--muted); margin: 0 0 6px; }
 .form { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .form input, .form textarea { margin-bottom: 6px; }
@@ -281,3 +281,56 @@ blockquote { margin: 0 0 12px; padding: 12px 16px; border-radius: 10px; }
 .hint { font-size: 0.92rem; color: var(--muted); margin: 0 0 8px; }
 .case-card.complete { opacity: 0.8; }
 .case-card.complete:hover { opacity: 1; }
+
+/* v2: insurer and hospital pickers, read-only requirements, patient card, checklist */
+select { width: 100%; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.read-only h3:first-of-type { margin-top: 12px; }
+.empty-read { border: 1px dashed var(--line); border-radius: 10px; padding: 14px; margin: 0; }
+.req-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.req-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--violet-soft); color: #2a2160; }
+.req-list li span { font-size: 0.92rem; }
+.pointers { margin: 0; padding-left: 20px; }
+.pointers li { margin-bottom: 4px; }
+.pointers li::marker { color: var(--violet); }
+
+.patient-card {
+  display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; justify-content: space-between;
+  margin: 14px 0 4px; padding: 14px 18px; border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--line); border-top: 4px solid var(--jade); box-shadow: var(--shadow);
+}
+.patient-main { min-width: 0; }
+.patient-name { font-family: var(--display); font-weight: 700; font-size: 1.3rem; margin: 0 0 2px; }
+.patient-main .muted { margin: 0; font-size: 0.92rem; }
+.patient-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; }
+.patient-facts dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.patient-facts dd { margin: 0; font-weight: 700; }
+.patient-loading { flex: 1 1 320px; }
+.patient-loading .run { margin: 0; }
+
+.checklist { list-style: none; padding: 0; margin: 0; }
+.req { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.req:first-child { border-top: 0; }
+.req-mark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; color: #fff; background: var(--line); }
+.req-ready .req-mark, .req-accepted .req-mark { background: var(--jade); }
+.req-missing .req-mark { background: var(--amber); }
+.req-rejected .req-mark { background: var(--red); }
+.req-name { margin: 0; font-weight: 700; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.req-status { font-size: 0.78rem; font-weight: 700; border-radius: 6px; padding: 1px 7px; background: var(--line-soft); color: var(--muted); }
+.req-ready .req-status, .req-accepted .req-status { background: var(--jade-soft); color: var(--jade-deep); }
+.req-missing .req-status { background: var(--amber-soft); color: var(--amber); }
+.req-rejected .req-status { background: #fbe4e4; color: var(--red); }
+.req-text { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+.req-files { margin: 4px 0 0; font-size: 0.85rem; word-break: break-all; }
+.req-remark { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--violet-soft); color: #2a2160; font-size: 0.92rem; }
+.req-warning { margin: 6px 0 0; color: var(--amber); font-size: 0.9rem; }
+
+.missing-list { list-style: none; padding: 0; margin: 0 0 14px; }
+.missing-list > li { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.missing-list > li:first-child { border-top: 0; }
+.missing-list > li > div:first-child { flex: 1 1 280px; }
+.missing-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.missing-actions .checkbox { margin: 0; }
+
+.doc-source { font-size: 0.78rem; font-weight: 700; color: var(--violet); background: var(--violet-soft); border-radius: 6px; padding: 1px 7px; }
+.doc-list-quiet .doc-name a { color: var(--muted); }

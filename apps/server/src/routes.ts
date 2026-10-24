@@ -93,13 +93,16 @@ function runMatch(c: CaseRow): RequirementsMatch {
   });
 }
 
-// Re-runs matching after Raahat added documents itself, if the case is at a matching step.
-function rematch(caseId: string) {
+// Re-runs matching after Raahat changed the case itself (fetched files, an insurer decision).
+// A reopened query stays reopened until there is something new to send, so the caregiver sees
+// the insurer's remark against each rejected file.
+function rematch(caseId: string, by: string) {
   const c = getCase(caseId);
   if (!c?.understanding) return;
   const result = runMatch(c);
+  if (c.state === CaseState.QUERY_REOPENED && !result.satisfied) return updateFields(c.id, { match_result: JSON.stringify(result) });
   const to = result.satisfied ? CaseState.DOCS_MATCHED : CaseState.HOSPITAL_REQUEST_NEEDED;
-  if (canTransition(c.state, to)) transition(c.id, to, { match_result: JSON.stringify(result) }, { reason: result.reason, by: "hospital_fetch" });
+  if (canTransition(c.state, to)) transition(c.id, to, { match_result: JSON.stringify(result) }, { reason: result.reason, by });
 }
 
 function saveUpload(bytes: Buffer) {
@@ -242,7 +245,7 @@ api.post("/cases/:id/fetch-hospital", h((req, res) => {
     {
       onDone: (outcomes) => {
         logEvent(c.id, "hospital_fetch_done", { outcomes });
-        rematch(c.id);
+        rematch(c.id, "hospital_fetch");
       },
     }
   );
@@ -428,12 +431,15 @@ function applyInsurerStatus(
     // the named files are rejected (with the insurer's remark) and the rest count as accepted;
     // without them, everything sent is treated as rejected.
     const sent = (parse(c.approved_documents) ?? []) as { id: string; name: string }[];
-    const named = (s.rejectedDocuments ?? []).filter((r) => r.fileName?.trim());
+    // Only names of files in this submission count; if the agent listed none of them, nothing
+    // is assumed accepted.
+    const sameFile = (r: { fileName: string }, d: { name: string }) => r.fileName.trim() === d.name || d.name.includes(r.fileName.trim());
+    const named = (s.rejectedDocuments ?? []).filter((r) => r.fileName?.trim() && sent.some((d) => sameFile(r, d)));
     const rejections = { ...(parse(c.rejections) ?? {}) } as Record<string, string | null>;
     const accepted = new Set<string>(parse(c.accepted_document_ids) ?? []);
     const rejectedIds = new Set<string>(parse(c.rejected_document_ids) ?? []);
     for (const d of sent) {
-      const hit = named.find((r) => r.fileName.trim() === d.name || d.name.includes(r.fileName.trim()));
+      const hit = named.find((r) => sameFile(r, d));
       if (hit || !named.length) {
         rejections[d.id] = insurerValue(hit?.remark) ?? observed.insurer_remark ?? null;
         rejectedIds.add(d.id);
@@ -448,7 +454,9 @@ function applyInsurerStatus(
     observed.accepted_document_ids = JSON.stringify([...new Set([...(parse(c.accepted_document_ids) ?? []), ...sent])]);
   }
   if (next && c.state === CaseState.RESPONSE_UPLOADED) {
-    return transition(c.id, next, observed, { queryStatus: s.queryStatus, source, rejectedDocuments: s.rejectedDocuments ?? [] });
+    transition(c.id, next, observed, { queryStatus: s.queryStatus, source, rejectedDocuments: s.rejectedDocuments ?? [] });
+    if (next === CaseState.QUERY_REOPENED) rematch(c.id, "insurer_reopened");
+    return getCase(c.id)!;
   }
   updateFields(c.id, observed);
   return getCase(c.id)!;

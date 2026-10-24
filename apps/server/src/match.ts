@@ -146,7 +146,7 @@ function check(r: Requirement, d: MatchableDoc): { ok: boolean; reason: string; 
   const warning = r.signed && c?.source === "gemini" && c.hasStampOrSignature === false
     ? "Raahat couldn't see a hospital stamp or signature on it, and the insurer asks for a signed and stamped copy."
     : null;
-  return { ok: true, reason: `${capital(label[type])}${c?.source === "gemini" ? " showing what the insurer asked for" : ""}.`, warning };
+  return { ok: true, reason: c?.source === "gemini" ? "Shows what the insurer asked for." : `Looks like ${label[type]} (judged by its file name).`, warning };
 }
 
 export function matchRequirements(

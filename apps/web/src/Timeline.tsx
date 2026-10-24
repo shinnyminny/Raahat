@@ -12,12 +12,32 @@ function describe(e: Event, d: Detail): { who: string; text: string; extra?: str
       return {
         who: "You",
         text: `Started a case for claim ${d?.claimId ?? ""}`,
-        extra: d?.querySource?.kind === "tinyfish" ? "Query text read from the insurer's website by TinyFish" : "Query text pasted",
+        extra: d?.querySource?.kind === "tinyfish"
+          ? `Query${d?.requirements ? `, ${d.requirements} required documents and the guidelines` : " text"} read from the insurer's website by TinyFish`
+          : "Query text pasted",
+      };
+    case "patient_read":
+      return d?.found
+        ? { who: "TinyFish", text: `Read the patient's record from the hospital's website`, extra: [d.uhid && `UHID ${d.uhid}`, d.ipNumber && `admission ${d.ipNumber}`, `${d.documents} records listed`].filter(Boolean).join(" · ") }
+        : { who: "TinyFish", text: "Couldn't find this admission on the hospital's website" };
+    case "not_held_changed":
+      return { who: "You", text: d?.notHeld ? "Said you don't have a required document" : "Took back \"I don't have this\"" };
+    case "hospital_fetch_started":
+      return {
+        who: "You",
+        text: `Asked TinyFish to get documents from ${d?.hospital ?? "the hospital"}`,
+        extra: (d?.items ?? []).map((i: any) => `${docTypeLabel[i.type] ?? i.type}${i.rejectedRemark ? " (corrected copy)" : ""}`).join(", "),
+      };
+    case "hospital_fetch_done":
+      return {
+        who: "TinyFish",
+        text: "Got documents from the hospital's website",
+        extra: (d?.outcomes ?? []).map((o: any) => `${o.label}: ${o.outcome}${o.requestNo ? ` (request ${o.requestNo})` : ""}`).join(" · "),
       };
     case "document_added":
       return {
-        who: "You",
-        text: `Added ${d?.name ?? "a document"}`,
+        who: d?.from?.kind === "hospital" ? "TinyFish" : "You",
+        text: `Added ${d?.name ?? "a document"}${d?.from?.kind === "hospital" ? ` from ${d.from.portal ?? d.from.hospital}` : ""}`,
         extra: [d?.docType && docTypeLabel[d.docType], d?.classifiedBy && `read by ${d.classifiedBy}`, d?.sha256 && `SHA-256 ${String(d.sha256).slice(0, 12)}…`]
           .filter(Boolean)
           .join(" · "),
@@ -44,7 +64,14 @@ function describe(e: Event, d: Detail): { who: string; text: string; extra?: str
       if (e.to_state === "SUBMITTING") return { who: d?.method === "tinyfish" ? "TinyFish" : "You", text: "Started submitting on the insurer's website" };
       if (e.to_state === "QUERY_UNDERSTOOD") return { who: "Gemini", text: "Explained the query", extra: d?.plainLanguage };
       if (e.to_state === "QUERY_CLEARED") return { who: "Insurer", text: "Query cleared", extra: `Insurer's words: "${d?.queryStatus ?? ""}"` };
-      if (e.to_state === "QUERY_REOPENED") return { who: "Insurer", text: "Query reopened", extra: `Insurer's words: "${d?.queryStatus ?? ""}"` };
+      if (e.to_state === "QUERY_REOPENED") {
+        const rej = (d?.rejectedDocuments ?? []) as { fileName: string; remark: string }[];
+        return {
+          who: "Insurer",
+          text: rej.length ? `Rejected ${rej.map((r) => r.fileName).join(", ")}` : "Query reopened",
+          extra: rej.length ? rej.map((r) => `"${r.remark}"`).join(" ") : `Insurer's words: "${d?.queryStatus ?? ""}"`,
+        };
+      }
       return { who: "Raahat", text: to ?? "Updated", extra: d?.reason };
     }
     default:
