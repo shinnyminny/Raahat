@@ -62,6 +62,14 @@ blockquote { margin: 8px 0 12px; padding: 8px 12px; border-left: 4px solid var(-
 .history { list-style: none; padding: 0; margin: 0; }
 .history li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 .history time { color: var(--muted); margin-right: 12px; font-size: 13px; }
+.policy-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.policy-card div { display: flex; flex-direction: column; gap: 2px; }
+.pager { display: flex; gap: 16px; align-items: center; justify-content: flex-end; padding: 10px 0; }
+.cookie-banner { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 720px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(13, 47, 82, 0.18); padding: 12px 16px; z-index: 20; }
+.cookie-banner p { margin: 0; flex: 1 1 240px; font-size: 14px; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(13, 47, 82, 0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 30; }
+.modal { background: #fff; border-radius: 10px; padding: 20px 24px; max-width: 440px; }
+.modal h2 { margin-top: 0; }
 @media (max-width: 640px) {
   table { display: block; overflow-x: auto; }
   .tracker li { font-size: 10px; }

@@ -1,21 +1,42 @@
 <%- include('partials/header', { title: 'My Claims', loggedIn: true }) %>
 <h1>Welcome, <%= policy.representative %></h1>
-<section class="card">
-  <p><strong>Policy</strong> <%= policy.policyNo %> &middot; Holder: <%= policy.holder %> &middot; Sum insured: &#8377;<%= policy.sumInsured.toLocaleString('en-IN') %></p>
+<section class="card policy-card">
+  <div><span class="muted">Policy</span><strong><%= policy.policyNo %></strong></div>
+  <div><span class="muted">Plan</span><strong><%= policy.plan %></strong></div>
+  <div><span class="muted">Policyholder</span><strong><%= policy.holder %></strong></div>
+  <div><span class="muted">Sum insured</span><strong>&#8377;<%= policy.sumInsured.toLocaleString('en-IN') %></strong></div>
+  <div><span class="muted">Members</span><strong><%= policy.members.join(', ') %></strong></div>
 </section>
+
 <h2>My Claims</h2>
 <table>
-  <thead><tr><th>Claim no.</th><th>Patient</th><th>Hospital</th><th>Amount claimed</th><th>Status</th></tr></thead>
+  <thead><tr><th>Claim no.</th><th>Patient</th><th>Hospital</th><th>Filed on</th><th>Amount claimed</th><th>Status</th></tr></thead>
   <tbody>
   <% claims.forEach(c => { %>
     <tr>
       <td><a href="/claims/<%= c.id %>"><%= c.id %></a></td>
       <td><%= c.patient %></td>
       <td><%= c.hospital %></td>
+      <td><%= c.filedOn %></td>
       <td>&#8377;<%= c.amountClaimed.toLocaleString('en-IN') %></td>
       <td><span class="chip"><%= c.status %></span></td>
     </tr>
   <% }) %>
   </tbody>
 </table>
+<nav class="pager" aria-label="Claims pages">
+  <span class="muted">Page <%= page %> of <%= pages %> &middot; <%= total %> claims</span>
+  <% if (page > 1) { %><a href="?page=<%= page - 1 %>">&larr; Previous</a><% } %>
+  <% if (page < pages) { %><a href="?page=<%= page + 1 %>">Next &rarr;</a><% } %>
+</nav>
+
+<% if (showWelcome) { %>
+  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="modal">
+      <h2 id="welcome-title">Know your claim</h2>
+      <p>Track each claim's status, respond to queries before their due date, and download letters from the claim page. Queries left unanswered may lead to the claim being closed.</p>
+      <form method="post" action="/welcome/dismiss"><button type="submit">Got it</button></form>
+    </div>
+  </div>
+<% } %>
 <%- include('partials/footer') %>

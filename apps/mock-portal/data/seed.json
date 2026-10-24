@@ -6,13 +6,65 @@
     "representative": "Neha Sharma",
     "mobileMasked": "+91 ******4821",
     "sumInsured": 500000,
-    "members": ["Ramesh Sharma (61)", "Sunita Sharma (58)"]
+    "members": [
+      "Ramesh Sharma (61)",
+      "Sunita Sharma (58)"
+    ]
   },
   "settings": {
     "otpLogin": false,
     "autoReview": false
   },
   "claims": [
+    {
+      "id": "CLM-DEMO-RH-003",
+      "type": "Reimbursement",
+      "patient": "Sunita Sharma",
+      "hospital": "Sunrise Multispeciality Hospital, Delhi",
+      "admittedOn": "2026-09-18",
+      "dischargedOn": "2026-09-21",
+      "filedOn": "2026-09-25",
+      "amountClaimed": 62480,
+      "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-09-25"
+        },
+        {
+          "name": "final_bill.pdf",
+          "uploadedOn": "2026-09-25"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-09-25"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-09-25",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-09-30",
+          "text": "Query Q-1 raised: discharge summary required."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-09-30",
+          "dueBy": "2026-10-30",
+          "expects": "discharge_summary",
+          "text": "Please provide the discharge summary issued by the hospital, mentioning the final diagnosis and the treatment given.",
+          "status": "Open",
+          "remark": null,
+          "responses": []
+        }
+      ]
+    },
     {
       "id": "CLM-DEMO-RH-001",
       "type": "Reimbursement",
@@ -26,15 +78,36 @@
       "decision": null,
       "payment": null,
       "documents": [
-        { "name": "claim_form.pdf", "uploadedOn": "2026-10-09" },
-        { "name": "discharge_summary.pdf", "uploadedOn": "2026-10-09" },
-        { "name": "bill_summary.pdf", "uploadedOn": "2026-10-09" },
-        { "name": "payment_receipt.pdf", "uploadedOn": "2026-10-09" }
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-10-09"
+        },
+        {
+          "name": "discharge_summary.pdf",
+          "uploadedOn": "2026-10-09"
+        },
+        {
+          "name": "bill_summary.pdf",
+          "uploadedOn": "2026-10-09"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-10-09"
+        }
       ],
       "history": [
-        { "on": "2026-10-09", "text": "Claim registered. Documents received." },
-        { "on": "2026-10-12", "text": "Claim under review by the medical team." },
-        { "on": "2026-10-14", "text": "Query Q-1 raised: itemised final bill required." }
+        {
+          "on": "2026-10-09",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-10-12",
+          "text": "Claim under review by the medical team."
+        },
+        {
+          "on": "2026-10-14",
+          "text": "Query Q-1 raised: itemised final bill required."
+        }
       ],
       "queries": [
         {
@@ -46,6 +119,91 @@
           "status": "Open",
           "remark": null,
           "responses": []
+        }
+      ]
+    },
+    {
+      "id": "CLM-DEMO-RH-002",
+      "type": "Reimbursement",
+      "patient": "Ramesh Sharma",
+      "hospital": "Lakeview Eye Centre, Delhi",
+      "admittedOn": "2026-03-04",
+      "dischargedOn": "2026-03-04",
+      "filedOn": "2026-03-07",
+      "amountClaimed": 41200,
+      "status": "Settled",
+      "decision": "Approved - Rs. 38,500 (Rs. 2,700 non-payable items deducted)",
+      "payment": "Settled - Rs. 38,500 paid by NEFT, UTR KKBKH26081234567, on 2026-03-22",
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-03-07"
+        },
+        {
+          "name": "discharge_summary.pdf",
+          "uploadedOn": "2026-03-07"
+        },
+        {
+          "name": "itemised_bill.pdf",
+          "uploadedOn": "2026-03-07"
+        },
+        {
+          "name": "iol_sticker_invoice.pdf",
+          "uploadedOn": "2026-03-14"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-03-07",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-03-10",
+          "text": "Query Q-1 raised: IOL sticker and invoice required."
+        },
+        {
+          "on": "2026-03-14",
+          "text": "Response to Q-1 received (ACK-KHI-2026-104311)."
+        },
+        {
+          "on": "2026-03-16",
+          "text": "Query Q-1 resolved."
+        },
+        {
+          "on": "2026-03-19",
+          "text": "Claim approved for Rs. 38,500."
+        },
+        {
+          "on": "2026-03-22",
+          "text": "Payment of Rs. 38,500 settled by NEFT (UTR KKBKH26081234567)."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-03-10",
+          "dueBy": "2026-03-24",
+          "expects": "other",
+          "text": "Please submit the original IOL sticker and the implant invoice for the cataract surgery.",
+          "status": "Resolved",
+          "remark": null,
+          "responses": [
+            {
+              "ackNo": "ACK-KHI-2026-104311",
+              "submittedAt": "2026-03-14T10:12:00.000Z",
+              "docType": "other",
+              "docTypeLabel": "Other",
+              "remarks": "IOL sticker and invoice attached.",
+              "files": [
+                {
+                  "name": "iol_sticker_invoice.pdf",
+                  "size": 182044,
+                  "type": "application/pdf",
+                  "storedAs": "seed-002"
+                }
+              ]
+            }
+          ]
         }
       ]
     }

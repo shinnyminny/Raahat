@@ -37,6 +37,19 @@ const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(
 
 const requireLogin = (req, res, next) => (req.session?.policyNo ? next() : res.redirect("/login"));
 
+// Realistic site noise for agents to cope with; each piece can be switched off for a demo.
+const FRICTION = {
+  cookieBanner: process.env.PORTAL_COOKIE_BANNER !== "0",
+  welcomeModal: process.env.PORTAL_WELCOME_MODAL !== "0",
+};
+
+app.use((req, res, next) => {
+  const consented = /(?:^|;\s*)kavach_consent=/.test(req.headers.cookie || "");
+  res.locals.showCookieBanner = FRICTION.cookieBanner && !consented && !req.path.startsWith("/backoffice");
+  res.locals.currentPath = req.originalUrl;
+  next();
+});
+
 app.get("/", (_req, res) => res.render("home"));
 
 app.get("/login", (_req, res) => res.render("login", { error: null }));
@@ -76,10 +89,34 @@ app.post("/logout", (req, res) => {
   res.redirect("/");
 });
 
-app.get("/dashboard", requireLogin, h(async (_req, res) => {
+const CLAIMS_PER_PAGE = 2;
+
+app.get("/dashboard", requireLogin, h(async (req, res) => {
   const state = await load();
-  res.render("dashboard", { policy: state.policy, claims: state.claims });
+  const total = state.claims.length;
+  const pages = Math.max(1, Math.ceil(total / CLAIMS_PER_PAGE));
+  const page = Math.min(pages, Math.max(1, Number(req.query.page) || 1));
+  res.render("dashboard", {
+    policy: state.policy,
+    claims: state.claims.slice((page - 1) * CLAIMS_PER_PAGE, page * CLAIMS_PER_PAGE),
+    page,
+    pages,
+    total,
+    showWelcome: FRICTION.welcomeModal && !req.session.seenWelcome,
+  });
 }));
+
+app.post("/welcome/dismiss", requireLogin, (req, res) => {
+  req.session.seenWelcome = true;
+  res.redirect("/dashboard");
+});
+
+// Cookie consent: only a necessary cookie is ever set; the choice is just remembered.
+app.post("/consent", (req, res) => {
+  res.cookie("kavach_consent", req.body.choice === "all" ? "all" : "necessary", { maxAge: 365 * 24 * 60 * 60 * 1000, sameSite: "lax" });
+  const back = String(req.body.back || "/");
+  res.redirect(back.startsWith("/") && !back.startsWith("//") ? back : "/");
+});
 
 const TABS = ["overview", "queries", "documents", "history"];
 const DOC_TYPES = {

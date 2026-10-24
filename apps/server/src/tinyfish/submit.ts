@@ -38,6 +38,13 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
     progress("Logging in to the insurer portal…");
     await login(page);
 
+    // Decline optional cookies if the site asks, so the banner can't cover the form.
+    const necessaryOnly = page.locator('[data-testid="cookies-necessary"]');
+    if (await necessaryOnly.isVisible().catch(() => false)) {
+      progress("Declining optional cookies…");
+      await Promise.all([page.waitForLoadState("domcontentloaded"), necessaryOnly.click()]);
+    }
+
     progress(`Opening the response form for query ${input.queryId}…`);
     await page.goto(`${url}/claims/${encodeURIComponent(input.claimId)}/queries/${encodeURIComponent(input.queryId)}/respond`, {
       waitUntil: "domcontentloaded",
