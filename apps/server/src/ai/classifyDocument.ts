@@ -56,6 +56,10 @@ Document types:
 - bill_summary: hospital bill showing only category totals (no individual line items)
 - payment_receipt: proof that money was paid to the hospital
 - discharge_summary: clinical summary with diagnosis, procedure and course in hospital
+- investigation_report: laboratory or imaging report (blood tests, serology, X-ray, MRI, CT, ultrasound)
+- pharmacy_bill: pharmacy or chemist bill for medicines, or the doctor's prescription for them
+- clinical_notes: doctor-written clinical records other than the discharge summary, such as operation (OT) notes or case sheets
+- cancelled_cheque: cancelled cheque or bank passbook page (issued by a bank, not a hospital)
 - other: anything else`;
 
 function fromFileName(fileName: string, fallbackReason?: string): Classification {

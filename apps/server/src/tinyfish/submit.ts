@@ -20,6 +20,10 @@ const PORTAL_DOC_TYPE: Record<string, string> = {
   itemised_bill: "itemised_bill",
   discharge_summary: "discharge_summary",
   payment_receipt: "payment_receipt",
+  investigation_report: "investigation_report",
+  pharmacy_bill: "pharmacy_bill",
+  clinical_notes: "clinical_notes",
+  cancelled_cheque: "cancelled_cheque",
 };
 
 export interface SubmitResult {

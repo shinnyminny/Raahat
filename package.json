@@ -10,7 +10,7 @@
     "dev:web": "npm run dev -w apps/web",
     "dev:server": "npm run dev -w apps/server",
     "dev:portal": "npm run dev -w apps/mock-portal",
-    "fixtures": "node scripts/generate-fixtures.mjs"
+    "fixtures": "node scripts/generate-fixtures.mjs && node scripts/generate-case-fixtures.mjs"
   },
   "engines": {
     "node": ">=20"

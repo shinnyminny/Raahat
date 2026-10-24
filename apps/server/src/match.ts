@@ -30,6 +30,10 @@ const label: Record<DocType, string> = {
   bill_summary: "a bill summary",
   payment_receipt: "a payment receipt",
   discharge_summary: "a discharge summary",
+  investigation_report: "an investigation report",
+  pharmacy_bill: "a pharmacy bill or prescription",
+  clinical_notes: "operation or clinical notes",
+  cancelled_cheque: "a cancelled cheque",
   other: "another kind of document",
 };
 

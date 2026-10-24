@@ -170,5 +170,9 @@ export const docTypeLabel: Record<string, string> = {
   bill_summary: "Bill summary",
   payment_receipt: "Payment receipt",
   discharge_summary: "Discharge summary",
+  investigation_report: "Investigation report",
+  pharmacy_bill: "Pharmacy bill / prescription",
+  clinical_notes: "Operation / clinical notes",
+  cancelled_cheque: "Cancelled cheque",
   other: "Other document",
 };

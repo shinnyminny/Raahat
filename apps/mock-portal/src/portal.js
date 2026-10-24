@@ -127,7 +127,7 @@ app.post("/logout", (req, res) => {
   res.redirect("/");
 });
 
-const CLAIMS_PER_PAGE = 2;
+const CLAIMS_PER_PAGE = 4;
 
 app.get("/dashboard", requireLogin, h(async (req, res) => {
   const state = await autoReview(await load());
@@ -160,7 +160,10 @@ const TABS = ["overview", "queries", "documents", "history"];
 const DOC_TYPES = {
   itemised_bill: "Itemised final bill",
   discharge_summary: "Discharge summary",
-  investigation_report: "Investigation report",
+  investigation_report: "Investigation report (lab / imaging)",
+  pharmacy_bill: "Pharmacy bill with prescription",
+  clinical_notes: "Operation / clinical notes",
+  cancelled_cheque: "Cancelled cheque / passbook",
   payment_receipt: "Payment receipt",
   other: "Other",
 };

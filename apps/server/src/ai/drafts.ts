@@ -18,6 +18,10 @@ const docName: Record<string, string> = {
   bill_summary: "bill summary",
   payment_receipt: "payment receipt",
   discharge_summary: "discharge summary",
+  investigation_report: "investigation reports",
+  pharmacy_bill: "pharmacy bills and prescriptions",
+  clinical_notes: "operation notes",
+  cancelled_cheque: "cancelled cheque",
   other: "document",
 };
 

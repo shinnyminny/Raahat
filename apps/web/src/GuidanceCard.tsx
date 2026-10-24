@@ -8,6 +8,9 @@ const relevant: Record<string, RegExp> = {
   bill_summary: /consolidated bill|final bill/i,
   payment_receipt: /receipt/i,
   discharge_summary: /discharge summary/i,
+  investigation_report: /investigation|lab report|report/i,
+  pharmacy_bill: /pharmacy|prescription/i,
+  cancelled_cheque: /cheque/i,
 };
 
 // The insurer's public document checklist, read from their website by TinyFish. Shown as

@@ -8,7 +8,9 @@
     "sumInsured": 500000,
     "members": [
       "Ramesh Sharma (61)",
-      "Sunita Sharma (58)"
+      "Sunita Sharma (58)",
+      "Neha Sharma (34)",
+      "Aarav Sharma (9)"
     ]
   },
   "settings": {
@@ -16,55 +18,6 @@
     "autoReview": false
   },
   "claims": [
-    {
-      "id": "CLM-DEMO-RH-003",
-      "type": "Reimbursement",
-      "patient": "Sunita Sharma",
-      "hospital": "Sunrise Multispeciality Hospital, Delhi",
-      "admittedOn": "2026-09-18",
-      "dischargedOn": "2026-09-21",
-      "filedOn": "2026-09-25",
-      "amountClaimed": 62480,
-      "status": "Query raised",
-      "decision": null,
-      "payment": null,
-      "documents": [
-        {
-          "name": "claim_form.pdf",
-          "uploadedOn": "2026-09-25"
-        },
-        {
-          "name": "final_bill.pdf",
-          "uploadedOn": "2026-09-25"
-        },
-        {
-          "name": "payment_receipt.pdf",
-          "uploadedOn": "2026-09-25"
-        }
-      ],
-      "history": [
-        {
-          "on": "2026-09-25",
-          "text": "Claim registered. Documents received."
-        },
-        {
-          "on": "2026-09-30",
-          "text": "Query Q-1 raised: discharge summary required."
-        }
-      ],
-      "queries": [
-        {
-          "id": "Q-1",
-          "raisedOn": "2026-09-30",
-          "dueBy": "2026-10-30",
-          "expects": "discharge_summary",
-          "text": "Please provide the discharge summary issued by the hospital, mentioning the final diagnosis and the treatment given.",
-          "status": "Open",
-          "remark": null,
-          "responses": []
-        }
-      ]
-    },
     {
       "id": "CLM-DEMO-RH-001",
       "type": "Reimbursement",
@@ -116,6 +69,324 @@
           "dueBy": "2026-10-28",
           "expects": "itemised_bill",
           "text": "Please submit the itemised final hospital bill showing break-up of room rent, pharmacy, consumables, investigations and professional fees, duly signed and stamped by the hospital. The bill summary submitted does not show line items.",
+          "status": "Open",
+          "remark": null,
+          "responses": []
+        }
+      ]
+    },
+    {
+      "id": "CLM-DEMO-RH-008",
+      "type": "Reimbursement",
+      "patient": "Sunita Sharma",
+      "hospital": "Lotus Care Hospital, Gurugram",
+      "admittedOn": "2026-05-12",
+      "dischargedOn": "2026-05-14",
+      "filedOn": "2026-05-20",
+      "amountClaimed": 164000,
+      "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-05-20"
+        },
+        {
+          "name": "discharge_summary.pdf",
+          "uploadedOn": "2026-05-20"
+        },
+        {
+          "name": "itemised_bill.pdf",
+          "uploadedOn": "2026-05-20"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-05-20"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-05-20",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-10-21",
+          "text": "Query Q-1 raised: imaging reports of the right knee required."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-10-21",
+          "dueBy": "2026-11-04",
+          "expects": "investigation_report",
+          "text": "Please submit the imaging reports of the right knee done before the surgery, which support the diagnosis of medial meniscus tear.",
+          "status": "Open",
+          "remark": null,
+          "responses": []
+        }
+      ]
+    },
+    {
+      "id": "CLM-DEMO-RH-007",
+      "type": "Reimbursement",
+      "patient": "Ramesh Sharma",
+      "hospital": "City Care Hospital, Noida",
+      "admittedOn": "2026-06-05",
+      "dischargedOn": "2026-06-07",
+      "filedOn": "2026-06-12",
+      "amountClaimed": 138200,
+      "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-06-12"
+        },
+        {
+          "name": "discharge_summary.pdf",
+          "uploadedOn": "2026-06-12"
+        },
+        {
+          "name": "itemised_bill.pdf",
+          "uploadedOn": "2026-06-12"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-06-12"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-06-12",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-10-20",
+          "text": "Query Q-1 raised: operation notes required."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-10-20",
+          "dueBy": "2026-11-03",
+          "expects": "clinical_notes",
+          "text": "Please submit the operation theatre notes for the laparoscopic hernia repair, signed by the operating surgeon, including the mesh implant details.",
+          "status": "Open",
+          "remark": null,
+          "responses": []
+        }
+      ]
+    },
+    {
+      "id": "CLM-DEMO-RH-006",
+      "type": "Reimbursement",
+      "patient": "Ramesh Sharma",
+      "hospital": "Sunrise Multispeciality Hospital, Delhi",
+      "admittedOn": "2026-07-10",
+      "dischargedOn": "2026-07-15",
+      "filedOn": "2026-07-18",
+      "amountClaimed": 112750,
+      "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-07-18"
+        },
+        {
+          "name": "discharge_summary.pdf",
+          "uploadedOn": "2026-07-18"
+        },
+        {
+          "name": "itemised_bill.pdf",
+          "uploadedOn": "2026-07-18"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-07-18"
+        },
+        {
+          "name": "chest_xray_report.pdf",
+          "uploadedOn": "2026-07-18"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-07-18",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-07-29",
+          "text": "Claim under review by the medical team."
+        },
+        {
+          "on": "2026-10-19",
+          "text": "Query Q-1 raised: bank details of the proposer required for payment."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-10-19",
+          "dueBy": "2026-11-02",
+          "expects": "cancelled_cheque",
+          "text": "To pay this claim by NEFT, please submit a cancelled cheque of the proposer with the account holder's name, account number and IFSC printed on it.",
+          "status": "Open",
+          "remark": null,
+          "responses": []
+        }
+      ]
+    },
+    {
+      "id": "CLM-DEMO-RH-005",
+      "type": "Reimbursement",
+      "patient": "Aarav Sharma",
+      "hospital": "Sunrise Multispeciality Hospital, Delhi",
+      "admittedOn": "2026-08-20",
+      "dischargedOn": "2026-08-23",
+      "filedOn": "2026-08-27",
+      "amountClaimed": 96400,
+      "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-08-27"
+        },
+        {
+          "name": "discharge_summary.pdf",
+          "uploadedOn": "2026-08-27"
+        },
+        {
+          "name": "itemised_bill.pdf",
+          "uploadedOn": "2026-08-27"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-08-27"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-08-27",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-10-18",
+          "text": "Query Q-1 raised: bills for medicines bought outside the hospital required."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-10-18",
+          "dueBy": "2026-11-01",
+          "expects": "pharmacy_bill",
+          "text": "The claim includes Rs. 3,331 for medicines bought outside the hospital. Please submit those pharmacy bills along with the doctor's prescription for the medicines.",
+          "status": "Open",
+          "remark": null,
+          "responses": []
+        }
+      ]
+    },
+    {
+      "id": "CLM-DEMO-RH-004",
+      "type": "Reimbursement",
+      "patient": "Neha Sharma",
+      "hospital": "Lotus Care Hospital, Gurugram",
+      "admittedOn": "2026-09-02",
+      "dischargedOn": "2026-09-06",
+      "filedOn": "2026-09-10",
+      "amountClaimed": 58900,
+      "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-09-10"
+        },
+        {
+          "name": "final_bill.pdf",
+          "uploadedOn": "2026-09-10"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-09-10"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-09-10",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-10-16",
+          "text": "Query Q-1 raised: dengue confirmation reports required."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-10-16",
+          "dueBy": "2026-10-30",
+          "expects": "investigation_report",
+          "text": "Please submit the investigation reports confirming dengue (NS1 antigen or IgM) and the platelet count reports done during the hospitalisation.",
+          "status": "Open",
+          "remark": null,
+          "responses": []
+        }
+      ]
+    },
+    {
+      "id": "CLM-DEMO-RH-003",
+      "type": "Reimbursement",
+      "patient": "Sunita Sharma",
+      "hospital": "Sunrise Multispeciality Hospital, Delhi",
+      "admittedOn": "2026-09-18",
+      "dischargedOn": "2026-09-21",
+      "filedOn": "2026-09-25",
+      "amountClaimed": 62480,
+      "status": "Query raised",
+      "decision": null,
+      "payment": null,
+      "documents": [
+        {
+          "name": "claim_form.pdf",
+          "uploadedOn": "2026-09-25"
+        },
+        {
+          "name": "final_bill.pdf",
+          "uploadedOn": "2026-09-25"
+        },
+        {
+          "name": "payment_receipt.pdf",
+          "uploadedOn": "2026-09-25"
+        }
+      ],
+      "history": [
+        {
+          "on": "2026-09-25",
+          "text": "Claim registered. Documents received."
+        },
+        {
+          "on": "2026-09-30",
+          "text": "Query Q-1 raised: discharge summary required."
+        }
+      ],
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-09-30",
+          "dueBy": "2026-10-30",
+          "expects": "discharge_summary",
+          "text": "Please provide the discharge summary issued by the hospital, mentioning the final diagnosis and the treatment given.",
           "status": "Open",
           "remark": null,
           "responses": []

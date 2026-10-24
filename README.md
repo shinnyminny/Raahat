@@ -85,6 +85,8 @@ Portal back office: `<PORTAL_URL>/backoffice?key=<BACKOFFICE_KEY>`. From there y
    - **Reopen:** before step 8, click **Reopen with remark** instead. Raahat shows the remark, and the sent file no longer counts.
    - **OTP:** turn on **Require OTP at login**. Submit or fetch stops with "Your turn" instead of trying to get past the OTP.
 
+More claims to try: `CLM-DEMO-RH-003` to `008` cover other paths. They include a document you already have, a chemist bill, a cancelled cheque, operation notes only the hospital can issue, and a reopen. The table in [fixtures/README.md](fixtures/README.md) lists which files to use for each.
+
 Backup: record a run of the script above ahead of time. TinyFish runs take about 40 s, a submit about 45 s, and the guidance lookup about 4 minutes, but its result is cached after the first run.
 
 ## Tests

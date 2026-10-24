@@ -38,6 +38,10 @@ Document types:
 - bill_summary: hospital bill showing only category totals
 - payment_receipt: proof that the hospital was paid
 - discharge_summary: clinical summary with diagnosis and treatment
+- investigation_report: laboratory or imaging report (blood tests, serology, X-ray, MRI, CT, ultrasound)
+- pharmacy_bill: pharmacy or chemist bill for medicines, or the doctor's prescription for them
+- clinical_notes: doctor-written clinical records other than the discharge summary, such as operation (OT) notes, case sheets or treating doctor's certificates
+- cancelled_cheque: cancelled cheque or bank passbook page showing the account holder, account number and IFSC
 - other: anything else`;
 
 export async function interpretQuery(queryText: string): Promise<Understanding> {
