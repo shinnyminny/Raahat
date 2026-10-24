@@ -3,7 +3,10 @@
 import crypto from "node:crypto";
 import { db } from "../db.js";
 import { getAgentRun, startAgentRun, type AgentRunRequest } from "./client.js";
-import { agentSignInUrl } from "./portal.js";
+import { agentSignInUrl, HandoffRequired } from "./portal.js";
+
+const signInHandoff = () =>
+  new HandoffRequired("The insurer's website asked for a sign-in Raahat can't complete (for example an OTP sent to your mobile).");
 
 export type RunKind = "read_query" | "submit" | "check_status" | "guidance";
 
@@ -128,11 +131,11 @@ export async function runAgent<T extends { loginRequired?: boolean }>(
         const result = run.result as (T & { status?: string; reason?: string }) | null;
         if (!result || result.status === "failure") throw new Error(result?.reason || "The agent could not complete the task");
         if (portalLogin && result.loginRequired && attempt === 0) break; // retry with a fresh login
-        if (result.loginRequired) throw new Error("The insurer portal asked for a login the agent could not complete");
+        if (result.loginRequired) throw signInHandoff();
         return result;
       }
       if (Date.now() - started > MAX_WAIT_MS) throw new Error("TinyFish run timed out");
     }
   }
-  throw new Error("The agent could not stay logged in to the insurer portal");
+  throw signInHandoff();
 }

@@ -297,6 +297,11 @@ api.post("/portal/fetch-query", h((req, res) => {
   res.status(202).json({ runId });
 }));
 
+// Where the caregiver goes to do a step themselves (handoff).
+api.get("/config", h((_req, res) => {
+  res.json({ portalUrl: process.env.PORTAL_URL?.replace(/\/$/, "") ?? null });
+}));
+
 api.get("/runs/:id", h((req, res) => {
   const run = getRun(req.params.id);
   if (!run) throw new HttpError(404, "Run not found");

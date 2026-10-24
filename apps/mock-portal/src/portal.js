@@ -54,13 +54,42 @@ app.get("/", (_req, res) => res.render("home"));
 
 app.get("/login", (_req, res) => res.render("login", { error: null }));
 
+const OTP_TTL_MS = 5 * 60 * 1000;
+
 app.post("/login", h(async (req, res) => {
   const { policyNo, password } = req.body;
-  if (policyNo?.trim() === (await load()).policy.policyNo && password === PORTAL_PASSWORD) {
-    req.session.policyNo = policyNo.trim();
-    return res.redirect("/dashboard");
+  const state = await load();
+  if (policyNo?.trim() !== state.policy.policyNo || password !== PORTAL_PASSWORD) {
+    return res.status(401).render("login", { error: "Invalid policy number or password." });
   }
-  res.status(401).render("login", { error: "Invalid policy number or password." });
+  if (state.settings?.otpLogin) {
+    // Second factor: an OTP "sent" to the registered mobile (shown in the sandbox back office).
+    state.pendingOtp = { code: String(crypto.randomInt(100000, 999999)), expiresAt: Date.now() + OTP_TTL_MS };
+    await save(state);
+    req.session.otpFor = state.policy.policyNo;
+    return res.redirect("/login/otp");
+  }
+  req.session.policyNo = policyNo.trim();
+  res.redirect("/dashboard");
+}));
+
+app.get("/login/otp", h(async (req, res) => {
+  if (!req.session.otpFor) return res.redirect("/login");
+  res.render("otp", { mobile: (await load()).policy.mobileMasked, error: null });
+}));
+
+app.post("/login/otp", h(async (req, res) => {
+  const state = await load();
+  const pending = state.pendingOtp;
+  if (!req.session.otpFor) return res.redirect("/login");
+  if (!pending || pending.expiresAt < Date.now() || String(req.body.otp || "").trim() !== pending.code) {
+    return res.status(401).render("otp", { mobile: state.policy.mobileMasked, error: "Incorrect or expired OTP." });
+  }
+  delete state.pendingOtp;
+  await save(state);
+  req.session.policyNo = req.session.otpFor;
+  req.session.otpFor = null;
+  res.redirect("/dashboard");
 }));
 
 // Sandbox-only sign-in for automated agents: a link signed by the Raahat server with a shared
@@ -80,7 +109,10 @@ app.get("/auth/agent", h(async (req, res) => {
   if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
     return res.status(403).send("This sign-in link is invalid or has expired.");
   }
-  req.session.policyNo = (await load()).policy.policyNo;
+  const state = await load();
+  // With OTP login on, nothing skips the second factor: the agent lands on the login page.
+  if (state.settings?.otpLogin) return res.redirect("/login");
+  req.session.policyNo = state.policy.policyNo;
   res.redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
 }));
 
@@ -248,7 +280,8 @@ async function autoReview(state) {
 
 app.get("/backoffice", requireKey, h(async (req, res) => {
   const state = await autoReview(await load());
-  res.render("backoffice", { state, key: req.query.key });
+  const pendingOtp = state.pendingOtp?.expiresAt > Date.now() ? state.pendingOtp.code : null;
+  res.render("backoffice", { state, key: req.query.key, pendingOtp });
 }));
 
 app.post("/backoffice/claims/:id/queries/:qid/resolve", requireKey, h(async (req, res) => {

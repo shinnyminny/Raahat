@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { uploadsDir } from "../db.js";
 import { createBrowserSession, deleteBrowserSession } from "./client.js";
-import { connect, login, portalConfig } from "./portal.js";
+import { connect, gotoSignedIn, login, portalConfig } from "./portal.js";
 
 export interface SubmitInput {
   claimId: string;
@@ -46,9 +46,7 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
     }
 
     progress(`Opening the response form for query ${input.queryId}…`);
-    await page.goto(`${url}/claims/${encodeURIComponent(input.claimId)}/queries/${encodeURIComponent(input.queryId)}/respond`, {
-      waitUntil: "domcontentloaded",
-    });
+    await gotoSignedIn(page, `/claims/${encodeURIComponent(input.claimId)}/queries/${encodeURIComponent(input.queryId)}/respond`);
     const fileInput = page.locator('[data-testid="documents"]');
     if (!(await fileInput.count())) throw new Error("The insurer's response form was not found on the page");
 

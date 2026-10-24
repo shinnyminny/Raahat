@@ -1,10 +1,20 @@
 // Signing in to the insurer portal. Credentials stay on the server: the scripted submit
 // types them with Playwright, and agent runs start from a short-lived signed link, so the
-// password never appears in an AI agent's instructions.
+// password never appears in an AI agent's instructions. Raahat never reads or enters an OTP:
+// if the portal asks for one, it stops and hands the step to the caregiver.
 import crypto from "node:crypto";
 import { chromium, type Browser, type Page } from "playwright-core";
 
 const AGENT_LINK_TTL_MS = 4 * 60 * 1000;
+
+// Errors whose message starts with this tell the UI to hand the step to the caregiver.
+export const HANDOFF = "HANDOFF:";
+
+export class HandoffRequired extends Error {
+  constructor(reason: string) {
+    super(`${HANDOFF} ${reason}`);
+  }
+}
 
 export function portalConfig() {
   const url = process.env.PORTAL_URL?.replace(/\/$/, "");
@@ -27,7 +37,20 @@ export async function login(page: Page) {
   await page.goto(`${url}/login`, { waitUntil: "domcontentloaded" });
   await page.fill("#policyNo", policyNo);
   await page.fill("#password", password);
-  await Promise.all([page.waitForURL(/\/dashboard/, { timeout: 30_000 }), page.click('[data-testid="login-submit"]')]);
+  await Promise.all([page.waitForURL(/\/(dashboard|login\/otp)/, { timeout: 30_000 }), page.click('[data-testid="login-submit"]')]);
+  if (page.url().includes("/login/otp")) {
+    throw new HandoffRequired("The insurer's website sent a one-time password (OTP) to your registered mobile. Raahat never reads or enters OTPs.");
+  }
+}
+
+// Opens a portal page, signing in again once if the session has expired.
+export async function gotoSignedIn(page: Page, path: string) {
+  const { url } = portalConfig();
+  await page.goto(`${url}${path}`, { waitUntil: "domcontentloaded" });
+  if (new URL(page.url()).pathname.startsWith("/login")) {
+    await login(page);
+    await page.goto(`${url}${path}`, { waitUntil: "domcontentloaded" });
+  }
 }
 
 // A sandbox-portal link that signs the agent in and lands on `next`, valid for a few minutes.
