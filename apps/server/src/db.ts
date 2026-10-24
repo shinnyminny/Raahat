@@ -54,3 +54,15 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 `);
+
+// Columns added after the first release; ALTER fails harmlessly once they exist.
+for (const sql of [
+  "ALTER TABLE documents ADD COLUMN classification TEXT", // JSON from classifyDocument
+  "ALTER TABLE cases ADD COLUMN hospital_request TEXT",   // JSON draft letter to the hospital
+]) {
+  try {
+    db.exec(sql);
+  } catch {
+    // column already exists
+  }
+}

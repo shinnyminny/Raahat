@@ -18,7 +18,27 @@ export interface Understanding {
 export interface MatchResult {
   satisfied: boolean;
   matchingDocumentIds: string[];
+  verdicts?: { id: string; satisfies: boolean; reason: string }[];
   reason: string;
+}
+
+export interface Classification {
+  docType: string;
+  summary: string;
+  isHospitalIssued: boolean | null;
+  hasLineItems: boolean | null;
+  patientName: string | null;
+  hospitalName: string | null;
+  billNumber: string | null;
+  totalAmount: number | null;
+  confidence: number;
+  source: "gemini" | "stub";
+}
+
+export interface HospitalRequest {
+  subject: string;
+  body: string;
+  source: "gemini" | "template";
 }
 
 export interface ApprovedDoc {
@@ -42,6 +62,7 @@ export interface Case {
   claim_decision: string | null;
   payment_status: string | null;
   insurer_checked_at: string | null;
+  hospital_request: HospitalRequest | null;
   created_at: string;
 }
 
@@ -52,6 +73,7 @@ export interface Doc {
   size: number;
   sha256: string;
   doc_type: string | null;
+  classification: Classification | null;
   created_at: string;
 }
 

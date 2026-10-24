@@ -1,5 +1,4 @@
-// Keyword rules over the query text and file names. Used when Gemini is unavailable,
-// and for document classification until step 8.
+// Keyword rules over the query text and file names. Used when Gemini is unavailable.
 
 export const DOC_TYPES = ["itemised_bill", "bill_summary", "payment_receipt", "discharge_summary", "other"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
@@ -44,22 +43,4 @@ export function classifyByName(fileName: string): DocType {
   if (/receipt/.test(n)) return "payment_receipt";
   if (/discharge/.test(n)) return "discharge_summary";
   return "other";
-}
-
-export interface MatchResult {
-  satisfied: boolean;
-  matchingDocumentIds: string[];
-  reason: string;
-}
-
-export function matchDocuments(u: Understanding, docs: { id: string; doc_type: string | null }[]): MatchResult {
-  const matching = docs.filter((d) => d.doc_type === u.requiredDocType).map((d) => d.id);
-  if (matching.length) {
-    return { satisfied: true, matchingDocumentIds: matching, reason: `Found ${u.requiredDocType}.` };
-  }
-  return {
-    satisfied: false,
-    matchingDocumentIds: [],
-    reason: `No ${u.requiredDocType} among the uploaded documents. This needs to come from the hospital.`,
-  };
 }

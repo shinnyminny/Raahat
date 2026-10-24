@@ -18,6 +18,7 @@ export interface CaseRow {
   claim_decision: string | null;
   payment_status: string | null;
   insurer_checked_at: string | null;
+  hospital_request: string | null; // JSON HospitalRequest
   created_at: string;
   updated_at: string;
 }
@@ -31,6 +32,7 @@ export interface DocumentRow {
   size: number;
   sha256: string;
   doc_type: string | null;
+  classification: string | null; // JSON Classification
   created_at: string;
 }
 
@@ -81,10 +83,17 @@ export function updateFields(id: string, fields: Partial<CaseRow>) {
 export function addDocument(doc: Omit<DocumentRow, "id" | "created_at">): DocumentRow {
   const id = `doc_${crypto.randomUUID().slice(0, 8)}`;
   db.prepare(
-    `INSERT INTO documents (id, case_id, original_name, stored_as, mime_type, size, sha256, doc_type, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, doc.case_id, doc.original_name, doc.stored_as, doc.mime_type, doc.size, doc.sha256, doc.doc_type, now());
-  logEvent(doc.case_id, "document_added", { id, name: doc.original_name, sha256: doc.sha256, docType: doc.doc_type });
+    `INSERT INTO documents (id, case_id, original_name, stored_as, mime_type, size, sha256, doc_type, classification, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, doc.case_id, doc.original_name, doc.stored_as, doc.mime_type, doc.size, doc.sha256, doc.doc_type, doc.classification, now());
+  const c = doc.classification ? JSON.parse(doc.classification) : null;
+  logEvent(doc.case_id, "document_added", {
+    id,
+    name: doc.original_name,
+    sha256: doc.sha256,
+    docType: doc.doc_type,
+    classifiedBy: c?.model ?? c?.source ?? null,
+  });
   return getDocument(id)!;
 }
 

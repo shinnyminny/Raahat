@@ -7,11 +7,13 @@ import multer from "multer";
 import { uploadsDir } from "./db.js";
 import {
   addDocument, createCase, getCase, getDocument, listCases, listDocuments, listEvents,
-  logEvent, transition, updateFields, type CaseRow,
+  logEvent, transition, updateFields, type CaseRow, type DocumentRow,
 } from "./cases.js";
 import { CaseState, stateFromInsurerQueryStatus } from "./state.js";
+import { classifyDocument } from "./ai/classifyDocument.js";
 import { interpretQuery } from "./ai/interpretQuery.js";
-import { classifyByName, matchDocuments, type Understanding } from "./stub/understand.js";
+import { matchDocuments } from "./match.js";
+import type { Understanding } from "./stub/understand.js";
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -44,8 +46,11 @@ function present(c: CaseRow) {
     understanding: parse(c.understanding),
     match_result: parse(c.match_result),
     approved_documents: parse(c.approved_documents),
+    hospital_request: parse(c.hospital_request),
   };
 }
+
+const presentDoc = (d: DocumentRow) => ({ ...d, classification: parse(d.classification) });
 
 // Wraps sync/async handlers so thrown errors reach the error middleware.
 const h = (fn: (req: Request, res: Response) => unknown) => (req: Request, res: Response, next: NextFunction) => {
@@ -68,14 +73,18 @@ api.post("/cases", h((req, res) => {
 
 api.get("/cases/:id", h((req, res) => {
   const c = loadCase(req.params.id);
-  res.json({ case: present(c), documents: listDocuments(c.id), events: listEvents(c.id) });
+  res.json({ case: present(c), documents: listDocuments(c.id).map(presentDoc), events: listEvents(c.id) });
 }));
 
-api.post("/cases/:id/documents", upload.array("documents"), h((req, res) => {
+api.post("/cases/:id/documents", upload.array("documents"), h(async (req, res) => {
   const c = loadCase(req.params.id);
   const files = (req.files as Express.Multer.File[]) ?? [];
   if (!files.length) throw new HttpError(400, "Attach at least one file in the 'documents' field");
-  const docs = files.map((f) =>
+  // Classify in parallel; each falls back to the file name if Gemini is unavailable.
+  const classifications = await Promise.all(
+    files.map((f) => classifyDocument(path.join(uploadsDir, f.filename), f.mimetype, f.originalname))
+  );
+  const docs = files.map((f, i) =>
     addDocument({
       case_id: c.id,
       original_name: f.originalname,
@@ -83,10 +92,11 @@ api.post("/cases/:id/documents", upload.array("documents"), h((req, res) => {
       mime_type: f.mimetype,
       size: f.size,
       sha256: sha256File(f.filename),
-      doc_type: classifyByName(f.originalname),
+      doc_type: classifications[i].docType,
+      classification: JSON.stringify(classifications[i]),
     })
   );
-  res.status(201).json(docs);
+  res.status(201).json(docs.map(presentDoc));
 }));
 
 api.get("/cases/:id/documents/:docId/file", h((req, res) => {
@@ -105,7 +115,7 @@ api.post("/cases/:id/match", h((req, res) => {
   const c = loadCase(req.params.id);
   const understanding = parse(c.understanding) as Understanding | null;
   if (!understanding) throw new HttpError(409, "Understand the query before matching documents");
-  const result = matchDocuments(understanding, listDocuments(c.id));
+  const result = matchDocuments(understanding, listDocuments(c.id).map(presentDoc));
   const to = result.satisfied ? CaseState.DOCS_MATCHED : CaseState.HOSPITAL_REQUEST_NEEDED;
   res.json(present(transition(c.id, to, { match_result: JSON.stringify(result) }, result)));
 }));

@@ -70,6 +70,7 @@ export function CaseView({ id }: { id: string }) {
         <ul className="checklist">
           {documents.map((d) => {
             const ok = matching.has(d.id);
+            const verdict = c.match_result?.verdicts?.find((v) => v.id === d.id);
             return (
               <li key={d.id} className={ok ? "ok" : ""}>
                 <span className="mark" aria-hidden>{ok ? "✓" : "•"}</span>
@@ -77,6 +78,8 @@ export function CaseView({ id }: { id: string }) {
                   <a href={api.fileUrl(c.id, d.id)} target="_blank" rel="noreferrer">{d.original_name}</a>
                   <span className="muted"> · {docTypeLabel[d.doc_type ?? "other"]}</span>
                   {ok && <span className="tag">Answers the request</span>}
+                  {d.classification?.source === "gemini" && <span className="doc-summary">{d.classification.summary}</span>}
+                  {verdict && !verdict.satisfies && <span className="doc-verdict">{verdict.reason}</span>}
                 </span>
               </li>
             );
