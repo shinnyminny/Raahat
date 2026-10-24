@@ -80,3 +80,9 @@ blockquote { margin: 8px 0 12px; padding: 8px 12px; border-left: 4px solid var(-
 .chip-pending, .chip-under-review { background: #eef1f5; color: #4a5568; }
 table.decisions, table.file-rows { margin: 8px 0 12px; }
 table.file-rows input[type=file] { max-width: 100%; }
+.topright { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: flex-end; }
+.refresh { display: inline-flex; align-items: center; gap: 6px; color: #fff; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; padding: 5px 10px; font-size: 14px; }
+.refresh:hover { background: rgba(255, 255, 255, 0.12); }
+.refresh svg { width: 16px; height: 16px; }
+.refresh small { opacity: 0.7; font-size: 12px; }
+@media (max-width: 560px) { .refresh small { display: none; } }

@@ -13,11 +13,19 @@
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7L16 2z" fill="#14a3a3"/><path d="M11 16.5l3.5 3.5L21.5 12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Kavach <small>Health Insurance</small></span>
     </a>
+    <div class="topright">
+    <% if (typeof currentPath !== 'undefined' && !/\/(respond|login|logout)/.test(currentPath)) { %>
+      <a class="refresh" href="<%= currentPath %>" data-testid="refresh" title="Load the latest from Kavach">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3v3.5h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Refresh <small>updated <%= new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit" }) %></small>
+      </a>
+    <% } %>
     <% if (typeof loggedIn !== 'undefined' && loggedIn) { %>
       <nav class="topnav">
         <a href="/dashboard">My Claims</a>
         <a href="/logout">Log out</a>
       </nav>
     <% } %>
+    </div>
   </header>
   <main>

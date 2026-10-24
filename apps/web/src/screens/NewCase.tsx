@@ -18,11 +18,7 @@ export function NewCase() {
   const [read, setRead] = useState<{ runId: string; at: string; r: PortalRequirements } | null>(null);
 
   useEffect(() => {
-    api.catalog().then((c) => {
-      setCatalog(c);
-      setInsurerId((v) => v || c.insurers.find((i) => i.live)?.id || c.insurers[0]?.id || "");
-      setHospitalId((v) => v || c.hospitals.find((h) => h.live)?.id || c.hospitals[0]?.id || "");
-    }, (e) => setError(e.message));
+    api.catalog().then(setCatalog, (e) => setError(e.message));
   }, []);
 
   // Poll the TinyFish run that reads the claim's requirements from the insurer's website.
@@ -73,7 +69,7 @@ export function NewCase() {
     }
   }
 
-  const ready = Boolean(claimId.trim()) && (read ? read.r.claimNumber.toUpperCase() === claimId.trim().toUpperCase() : !insurer?.live && queryText.trim());
+  const ready = Boolean(claimId.trim() && insurerId && hospitalId) && (read ? read.r.claimNumber.toUpperCase() === claimId.trim().toUpperCase() : !insurer?.live && queryText.trim());
 
   return (
     <div className="narrow">
@@ -86,14 +82,16 @@ export function NewCase() {
           <div className="pick-grid">
             <div>
               <label htmlFor="insurer">Insurer</label>
-              <select id="insurer" value={insurerId} onChange={(e) => { setInsurerId(e.target.value); setRead(null); setReadRun(null); }}>
-                {catalog?.insurers.map((i) => <option key={i.id} value={i.id}>{i.name}{i.live ? "" : " (demo only)"}</option>)}
+              <select id="insurer" required value={insurerId} onChange={(e) => { setInsurerId(e.target.value); setRead(null); setReadRun(null); }}>
+                <option value="" disabled>Insurance company</option>
+                {catalog?.insurers.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
               </select>
             </div>
             <div>
               <label htmlFor="hospital">Hospital</label>
-              <select id="hospital" value={hospitalId} onChange={(e) => setHospitalId(e.target.value)}>
-                {catalog?.hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}{h.city ? `, ${h.city}` : ""}{h.live ? "" : " (demo only)"}</option>)}
+              <select id="hospital" required value={hospitalId} onChange={(e) => setHospitalId(e.target.value)}>
+                <option value="" disabled>Hospital</option>
+                {catalog?.hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}{h.city ? `, ${h.city}` : ""}</option>)}
               </select>
             </div>
           </div>
@@ -136,7 +134,9 @@ export function NewCase() {
               )}
               <p className="fine">Claim for {read.r.patientName} at {read.r.hospitalName}{read.r.admittedOn && `, admitted ${read.r.admittedOn}`}.</p>
             </div>
-          ) : insurer?.live ? (
+          ) : !insurer ? (
+            <p className="hint empty-read">Choose the insurance company and enter the claim number. TinyFish reads what the insurer needs from its website, word for word.</p>
+          ) : insurer.live ? (
             <p className="hint empty-read">Enter the claim number and choose "Read requirements". TinyFish fills this in from {insurer.name}'s website, word for word.</p>
           ) : (
             <>

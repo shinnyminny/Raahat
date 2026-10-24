@@ -87,8 +87,7 @@ app.get("/patients/:uhid/admissions/:ip", requireLogin, h(async (req, res) => {
   const state = await load();
   const { patient, admission } = findAdmission(state, req.params.uhid, req.params.ip);
   if (!admission) return res.status(404).send("Admission not found");
-  const result = req.query.request ? state.requests.find((r) => r.no === req.query.request) : null;
-  res.render("admission", { patient, admission, result, slug, requests: state.requests.filter((r) => r.ip === admission.ip).slice(-5).reverse() });
+  res.render("admission", { patient, admission });
 }));
 
 app.get("/documents/:id", requireLogin, h(async (req, res) => {
@@ -99,16 +98,17 @@ app.get("/documents/:id", requireLogin, h(async (req, res) => {
   res.type("application/pdf").setHeader("Content-Disposition", `inline; filename="${doc.fileName || path.basename(doc.file || doc.id + ".pdf")}"`).send(bytes);
 }));
 
-// Records-desk request. Fulfilled at once in the sandbox.
+// Records-desk request. Fulfilled at once in the sandbox. Not shown on the site: the records
+// desk takes requests from signed-in automated agents through this JSON endpoint only.
 const CERTIFY = /sign|stamp|seal|certif|attest|original|authori[sz]ed/i;
 
-app.post("/patients/:uhid/admissions/:ip/request", requireLogin, h(async (req, res) => {
+app.post("/api/patients/:uhid/admissions/:ip/request", requireLogin, express.json(), h(async (req, res) => {
   const state = await load();
   const { patient, admission } = findAdmission(state, req.params.uhid, req.params.ip);
-  if (!admission) return res.status(404).send("Admission not found");
+  if (!admission) return res.status(404).json({ error: "Admission not found" });
   const type = String(req.body.type || "");
   const reason = String(req.body.reason || "").trim().slice(0, 300);
-  if (!DOC_TYPES[type]) return res.status(400).send("Choose a document type");
+  if (!DOC_TYPES[type]) return res.status(400).json({ error: "Choose a document type" });
   const no = `RR-2026-${crypto.randomInt(10000, 99999)}`;
   const request = { no, on: new Date().toISOString(), uhid: patient.uhid, ip: admission.ip, type, reason, outcome: "", documentIds: [] };
 
@@ -137,7 +137,7 @@ app.post("/patients/:uhid/admissions/:ip/request", requireLogin, h(async (req, r
   }
   state.requests.push(request);
   await save(state);
-  res.redirect(`/patients/${patient.uhid}/admissions/${slug(admission.ip)}?request=${no}#request-result`);
+  res.json({ no: request.no, outcome: request.outcome, documentIds: request.documentIds });
 }));
 
 // Records desk (demo): the request log and a reset.

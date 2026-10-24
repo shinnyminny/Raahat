@@ -14,10 +14,6 @@
   </dl>
 </section>
 
-<% if (result) { %>
-  <p class="notice" id="request-result" data-testid="request-result">Request <span class="mono"><%= result.no %></span>: <%= result.outcome %></p>
-<% } %>
-
 <h2>Documents</h2>
 <table data-testid="documents">
   <thead><tr><th>Document</th><th>Type</th><th>Issued</th><th>Status</th><th></th></tr></thead>
@@ -34,19 +30,4 @@
   </tbody>
 </table>
 
-<h2>Request a document</h2>
-<form method="post" action="/patients/<%= patient.uhid %>/admissions/<%= slug(admission.ip) %>/request" class="card form">
-  <label for="reqType">Document</label>
-  <select id="reqType" name="type" required data-testid="request-type">
-    <option value="">Select…</option>
-    <% Object.entries(DOC_TYPES).forEach(([k, v]) => { %><option value="<%= k %>"><%= v %></option><% }) %>
-  </select>
-  <label for="reqReason">Why do you need it? Mention if the insurer asked for a signed, stamped or certified copy.</label>
-  <textarea id="reqReason" name="reason" rows="3" maxlength="300" data-testid="request-reason"></textarea>
-  <button type="submit" data-testid="request-submit">Send to records desk</button>
-</form>
-<% if (requests.length) { %>
-  <h2>Recent requests</h2>
-  <ul class="log"><% requests.forEach(r => { %><li><span class="mono"><%= r.no %></span> · <%= DOC_TYPES[r.type] %><% if (r.reason) { %> · "<%= r.reason %>"<% } %><br><span class="muted"><%= r.outcome %></span></li><% }) %></ul>
-<% } %>
 <%- include('partials/footer') %>

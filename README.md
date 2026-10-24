@@ -34,7 +34,7 @@ Raahat never reads or types an OTP and never puts a password into an AI agent's 
 | `apps/web` | Caregiver app (React + Vite + TypeScript) |
 | `apps/server` | Cases, evidence log, Gemini, rules, TinyFish orchestration (Node + Express + `node:sqlite`) |
 | `apps/mock-portal` | **Kavach Health Insurance**, a fictional sandbox insurer portal with a back office (Express + EJS; Supabase when deployed) |
-| `apps/hospital-portal` | **Sunrise MyRecords**, the fictional Sunrise Multispeciality Hospital's patient-records sandbox with a records desk (Express + EJS + pdf-lib; Supabase when deployed) |
+| `apps/hospital-portal` | **Sunrise MyRecords**, the fictional Sunrise Multispeciality Hospital's patient-records sandbox. Its records desk takes requests only through a signed-in API, not on the pages (Express + EJS + pdf-lib; Supabase when deployed) |
 | `fixtures` | Synthetic documents the family holds for each demo claim ([details](fixtures/README.md)) |
 
 ## Setup

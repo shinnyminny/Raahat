@@ -79,13 +79,17 @@ async function download(page: Page, id: string) {
   return { fileName: got.name, bytes: Buffer.from(got.base64, "base64") };
 }
 
-async function requestFromDesk(page: Page, type: string, reason: string) {
-  await page.selectOption('[data-testid="request-type"]', type);
-  await page.fill('[data-testid="request-reason"]', reason.slice(0, 300));
-  await Promise.all([page.waitForURL(/[?&]request=/, { timeout: 30_000 }), page.click('[data-testid="request-submit"]')]);
-  const text = (await page.textContent('[data-testid="request-result"]'))?.replace(/\s+/g, " ").trim() ?? "";
-  const requestNo = /RR-\d{4}-\d+/.exec(text)?.[0] ?? null;
-  return { requestNo, outcome: text.replace(/^Request\s+RR-\d{4}-\d+:\s*/, "") };
+// Files a records-desk request through the site's signed-in API (the desk isn't on the pages),
+// then reloads the admission so any reissued record shows in the table.
+async function requestFromDesk(page: Page, uhid: string, ip: string, type: string, reason: string) {
+  const path = `/api/patients/${encodeURIComponent(uhid)}/admissions/${encodeURIComponent(slug(ip))}/request`;
+  const r = await page.evaluate(async (a) => {
+    const res = await fetch(a.path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: a.type, reason: a.reason }) });
+    return { ok: res.ok, body: (await res.json().catch(() => ({}))) as { no?: string; outcome?: string; error?: string } };
+  }, { path, type, reason: reason.slice(0, 300) });
+  if (!r.ok) throw new Error(`The records desk refused the request: ${r.body.error ?? "unknown error"}`);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  return { requestNo: r.body.no ?? null, outcome: r.body.outcome ?? "" };
 }
 
 export async function fetchHospitalDocuments(
@@ -103,18 +107,23 @@ export async function fetchHospitalDocuments(
     await signIn(page);
     progress(`Opening admission ${input.ip}…`);
     await openAdmission(page, input.uhid, input.ip);
+    const total = await page.locator('[data-testid="documents"] tbody tr').count();
+    progress(`Scanning ${total} records on this admission for: ${input.items.map((i) => i.label.toLowerCase()).join(", ")}…`);
 
     for (const item of input.items) {
       let records = await currentRecords(page, item.type);
       let requestNo: string | null = null;
       let outcome = "";
+      progress(records.length
+        ? `Found ${records.map((r) => `"${r.title}"`).join(", ")} for the ${item.label.toLowerCase()}`
+        : `No ${item.label.toLowerCase()} among the records`);
       if (item.rejectedRemark || !records.length) {
         // Quote the insurer; the records desk decides what to issue.
         const reason = item.rejectedRemark
           ? `The insurer rejected the copy we sent for claim ${input.claimId}: "${item.rejectedRemark}"`
           : `Required by the insurer for claim ${input.claimId}: "${item.requirement}"`;
         progress(`Requesting the ${item.label.toLowerCase()} from the records desk…`);
-        ({ requestNo, outcome } = await requestFromDesk(page, item.type, reason));
+        ({ requestNo, outcome } = await requestFromDesk(page, input.uhid, input.ip, item.type, reason));
         progress(`Records desk: ${outcome}`);
         records = await currentRecords(page, item.type);
         // Prefer a copy the desk certified for this request; otherwise take what it made available

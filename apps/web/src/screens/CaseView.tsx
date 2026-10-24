@@ -79,6 +79,8 @@ export function CaseView({ id }: { id: string }) {
               sent; wide screens always show them in the side column. */}
           {c.ack_no && <div className="stamps-inline"><Stamps c={c} /></div>}
 
+          <DocumentsPanel c={c} documents={documents} />
+
           <section className="panel" aria-labelledby="ask-title">
             <h2 id="ask-title">What the insurer requires</h2>
             {c.guidelines && (
@@ -117,7 +119,6 @@ export function CaseView({ id }: { id: string }) {
             <HospitalRequestCard request={c.hospital_request} busy={busy} onDraft={() => run(() => api.hospitalRequest(c.id))} />
           )}
 
-          <DocumentsPanel c={c} documents={documents} />
           {canAdd && (
             <section className="panel" id="add-documents" aria-labelledby="add-title">
               <h2 id="add-title">Add more documents</h2>
