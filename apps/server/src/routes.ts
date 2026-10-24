@@ -171,7 +171,7 @@ function startPatientRead(c: CaseRow) {
   const facts = (parse(c.patient) as { fromInsurer?: { name: string; admittedOn: string | null; dischargedOn: string | null } } | null)?.fromInsurer;
   if (!facts?.name) throw new HttpError(409, "Raahat doesn't know the patient's name for this claim yet");
   const task = readPatientTask(facts.name, facts.admittedOn, facts.dischargedOn);
-  return startJob("read_patient", c.id, (id, progress) => runAgent<HospitalPatient>(id, task, progress, "hospital"), {
+  return startJob("read_patient", c.id, (id, progress) => runAgent<HospitalPatient>(id, task, progress), {
     onDone: (p) => {
       const cur = getCase(c.id)!;
       const patient = { ...(parse(cur.patient) ?? {}), hospital: p.found ? p : null, notFound: !p.found, readAt: new Date().toISOString() };

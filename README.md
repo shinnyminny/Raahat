@@ -16,7 +16,7 @@ Team Muvolt, HackIIITD / Esya '26.
 |---|---|---|
 | Pick the insurer and the hospital | **The caregiver** | Kavach (insurer) and Sunrise Multispeciality Hospital are live sandboxes; the other names are listed for the demo and fall back to manual steps |
 | Read what the insurer requires | **TinyFish agent** | Reads the claim's open query, its required documents and the insurer's guidelines from Kavach, word for word. Shown read-only, with a live view of the agent's browser |
-| Read the patient's record | **TinyFish agent** | Signs in to Sunrise MyRecords and copies the patient's profile and the claim's admission for the patient card |
+| Read the patient's record | **TinyFish agent** | Opens Sunrise MyRecords and copies the patient's profile and the claim's admission for the patient card |
 | Read each document | **Gemini** | Document type and visible facts: line items, hospital-issued, stamp or signature, patient, IP or bill number, dates, total |
 | Sort documents into needed / not needed | **Rules** (`apps/server/src/match.ts`) | Gemini only describes documents; deterministic rules match them to each requirement. Files the insurer rejected never count again; files it accepted aren't resent |
 | Get missing documents | **TinyFish browser + Playwright** | For each document the family ticks "I don't have this": downloads it from the admission's records on Sunrise MyRecords or, if it isn't there, asks the records desk, quoting the insurer |
@@ -56,7 +56,6 @@ cp .env.example apps/server/.env     # then fill it in (see below)
 | `PORTAL_POLICY_NO` / `PORTAL_PASSWORD` | Insurer sandbox login (must match the portal's `PORTAL_PASSWORD`) |
 | `BACKOFFICE_KEY` | The insurer back office key (used by the e2e test) |
 | `HOSPITAL_URL` | Public URL of the hospital sandbox, e.g. `https://sunrise-records-sandbox.vercel.app` |
-| `HOSPITAL_LOGIN` / `HOSPITAL_PASSWORD` | Sunrise MyRecords family login: registered mobile and password |
 | `HOSPITAL_DESK_KEY` | The hospital records desk key (used by the e2e test) |
 | `AGENT_LOGIN_SECRET` | Shared with both sandboxes. Signs the short-lived link TinyFish agents start from |
 
@@ -108,7 +107,7 @@ npx tsx --env-file=.env scripts/try-hospital-fetch.ts   # (in apps/server) the s
 ## Deploying the sandboxes
 1. Create a Supabase project on the free plan and run [`apps/mock-portal/supabase/schema.sql`](apps/mock-portal/supabase/schema.sql) in its SQL editor. This creates a locked-down `kavach_state` table and a private `kavach-uploads` bucket. The hospital sandbox reuses both (its own row, files under `sunrise/`).
 2. **Insurer:** a Vercel project with Root Directory `apps/mock-portal` and framework "Other", with `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (the `sb_secret_…` key), `PORTAL_PASSWORD`, `BACKOFFICE_KEY`, `SESSION_SECRET` and `AGENT_LOGIN_SECRET`. Optional: `PORTAL_COOKIE_BANNER=0` and `PORTAL_WELCOME_MODAL=0` turn off the site noise.
-3. **Hospital:** a Vercel project with Root Directory `apps/hospital-portal`, with `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `HOSPITAL_PASSWORD`, `DESK_KEY`, `SESSION_SECRET` and the same `AGENT_LOGIN_SECRET`.
+3. **Hospital:** a Vercel project with Root Directory `apps/hospital-portal`, with `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `DESK_KEY`. It has no sign-in.
 4. Run `vercel deploy --prod` from each folder.
 
 ## Limits, stated plainly

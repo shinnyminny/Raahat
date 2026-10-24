@@ -3,11 +3,10 @@
 import crypto from "node:crypto";
 import { db } from "../db.js";
 import { getAgentRun, startAgentRun, type AgentRunRequest } from "./client.js";
-import { agentSignInUrl, HandoffRequired, type Site } from "./portal.js";
+import { agentSignInUrl, HandoffRequired } from "./portal.js";
 
-const siteName = (site: Site) => (site === "hospital" ? "hospital's records website" : "insurer's website");
-const signInHandoff = (site: Site) =>
-  new HandoffRequired(`The ${siteName(site)} asked for a sign-in Raahat can't complete (for example an OTP sent to your mobile).`);
+const signInHandoff = () =>
+  new HandoffRequired("The insurer's website asked for a sign-in Raahat can't complete (for example an OTP sent to your mobile).");
 
 export type RunKind =
   | "read_query" | "read_requirements" | "read_patient" | "fetch_hospital" | "submit" | "check_status" | "guidance";
@@ -89,22 +88,21 @@ const POLL_MS = 3000;
 const MAX_WAIT_MS = 10 * 60 * 1000;
 
 // Starts a TinyFish Agent run and waits for it, mirroring its live-view URL and step
-// descriptions into the runs row. With `portalLogin` (true for the insurer, or the site), the
-// run starts from a short-lived signed sign-in link (the request's url is used as the landing
-// page) and is retried once with a fresh link if the agent still reports a login page.
+// descriptions into the runs row. With `portalLogin`, the run starts from a short-lived signed
+// sign-in link to the insurer portal (the request's url is used as the landing page) and is
+// retried once with a fresh link if the agent still reports a login page.
 export async function runAgent<T extends { loginRequired?: boolean }>(
   runId: string,
   request: AgentRunRequest,
   progress: (msg: string) => void,
-  portalLogin: boolean | Site = false
+  portalLogin = false
 ): Promise<T> {
-  const site: Site = portalLogin === "hospital" ? "hospital" : "insurer";
   for (let attempt = 0; attempt < 2; attempt++) {
     const req = { ...request };
     if (portalLogin) {
-      progress(`Signing in to the ${siteName(site)}${attempt ? " again" : ""}…`);
+      progress(attempt ? "Signing in to the insurer's website again…" : "Signing in to the insurer's website…");
       const landing = new URL(request.url);
-      req.url = agentSignInUrl(landing.pathname + landing.search, site);
+      req.url = agentSignInUrl(landing.pathname + landing.search);
     }
     progress("TinyFish agent started");
     const tfRunId = await startAgentRun(req);
@@ -134,11 +132,11 @@ export async function runAgent<T extends { loginRequired?: boolean }>(
         const result = run.result as (T & { status?: string; reason?: string }) | null;
         if (!result || result.status === "failure") throw new Error(result?.reason || "The agent could not complete the task");
         if (portalLogin && result.loginRequired && attempt === 0) break; // retry with a fresh login
-        if (result.loginRequired) throw signInHandoff(site);
+        if (result.loginRequired) throw signInHandoff();
         return result;
       }
       if (Date.now() - started > MAX_WAIT_MS) throw new Error("TinyFish run timed out");
     }
   }
-  throw signInHandoff(site);
+  throw signInHandoff();
 }

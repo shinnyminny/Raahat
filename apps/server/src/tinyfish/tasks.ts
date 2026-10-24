@@ -216,12 +216,12 @@ export function readPatientTask(patientName: string, admittedOn: string | null, 
   return {
     url: `${hospitalConfig().url}/family`,
     goal:
-      `You are on the "My family" page of a hospital's patient-records website, already logged in. Open the patient named "${patientName}".${when} ` +
+      `You are on the "My family" page of a hospital's patient-records website. Open the patient named "${patientName}".${when} ` +
       `On the patient's page, copy the profile exactly as shown (UHID, age / sex, date of birth, blood group, mobile, address, insurance policy). ` +
       `Then in the Admissions table open the admission whose dates match${admittedOn ? "" : " (the most recent one if no dates are given)"} by clicking its IP number, ` +
       `and copy the admission details (IP number, admitted, discharged, ward / bed, consultant, diagnosis, procedure, final bill no.) and every row of the Documents table ` +
       `(document title, type, issued date and status). Copy the exact words; do not infer. If there is no such patient or admission, set "found" to false. ` +
-      `Do not download anything, do not use the "Request a document" form, and do not change anything.` + loginNote,
+      `Do not download anything and do not change anything. Never click "Log out".`,
     output_schema: {
       type: "object",
       properties: {

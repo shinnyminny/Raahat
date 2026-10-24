@@ -34,22 +34,10 @@ export interface FetchOutcome {
 
 const slug = (ip: string) => ip.replace(/\//g, "-");
 
-async function signIn(page: Page) {
-  const { url, login, password } = hospitalConfig();
-  await page.goto(`${url}/login`, { waitUntil: "domcontentloaded" });
-  await page.fill("#mobile", login);
-  await page.fill("#password", password);
-  await Promise.all([page.waitForURL(/\/family/, { timeout: 30_000 }), page.click('[data-testid="login-submit"]')]);
-}
-
 async function openAdmission(page: Page, uhid: string, ip: string) {
   const { url } = hospitalConfig();
   const target = `${url}/patients/${encodeURIComponent(uhid)}/admissions/${encodeURIComponent(slug(ip))}`;
   await page.goto(target, { waitUntil: "domcontentloaded" });
-  if (new URL(page.url()).pathname.startsWith("/login")) {
-    await signIn(page);
-    await page.goto(target, { waitUntil: "domcontentloaded" });
-  }
   if (!(await page.locator('[data-testid="documents"]').count())) throw new Error(`Admission ${ip} was not found on the hospital's records website`);
 }
 
@@ -99,12 +87,11 @@ export async function fetchHospitalDocuments(
 ): Promise<FetchOutcome[]> {
   const { url } = hospitalConfig();
   progress("Starting a secure TinyFish browser…");
-  const session = await createBrowserSession(`${url}/login`);
+  const session = await createBrowserSession(`${url}/family`);
   const outcomes: FetchOutcome[] = [];
   try {
     const { browser, page } = await connect(session.cdp_url);
-    progress("Signing in to Sunrise MyRecords…");
-    await signIn(page);
+    progress("Opening Sunrise MyRecords…");
     progress(`Opening admission ${input.ip}…`);
     await openAdmission(page, input.uhid, input.ip);
     const total = await page.locator('[data-testid="documents"] tbody tr').count();

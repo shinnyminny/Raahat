@@ -1,21 +1,17 @@
 // Sunrise MyRecords: the fictional Sunrise Multispeciality Hospital's patient-records portal, a
-// sandbox for the Raahat demo. A family account (registered mobile) sees each member's
-// admissions and documents, can download them, and can request a document from the records
-// desk. Requests are fulfilled at once; a request that asks for a signed/stamped/certified copy
-// gets a certified reissue stamped onto the record.
+// sandbox for the Raahat demo. It opens straight on the family's records (no sign-in): each
+// member's admissions and documents, ready to download. Its records desk takes requests through a
+// JSON API only; requests are fulfilled at once, and one that asks for a signed/stamped/certified
+// copy gets a certified reissue stamped onto the record.
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import cookieSession from "cookie-session";
 import express from "express";
 import { certify } from "./certify.js";
 import { findAdmission, load, readDocument, reset, save, saveFile } from "./store.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const LOGIN_MOBILE = (process.env.HOSPITAL_LOGIN || "9810004821").replace(/\D/g, "");
-const PASSWORD = process.env.HOSPITAL_PASSWORD || "sandbox-demo";
 const DESK_KEY = process.env.DESK_KEY || "demo";
-const AGENT_LOGIN_SECRET = process.env.AGENT_LOGIN_SECRET;
 
 export const DOC_TYPES = {
   discharge_summary: "Discharge summary",
@@ -34,63 +30,38 @@ app.set("views", path.join(root, "views"));
 app.set("trust proxy", 1);
 app.use(express.urlencoded({ extended: false }));
 app.use("/static", express.static(path.join(root, "public")));
-app.use(cookieSession({ name: "myrecords_session", keys: [process.env.SESSION_SECRET || "sunrise-sandbox"], maxAge: 12 * 60 * 60 * 1000, sameSite: "lax" }));
 app.use((req, res, next) => {
-  res.locals.loggedIn = Boolean(req.session?.family);
   res.locals.DOC_TYPES = DOC_TYPES;
   next();
 });
 
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
-const requireLogin = (req, res, next) => (req.session?.family ? next() : res.redirect("/login"));
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const slug = (ip) => ip.replace(/\//g, "-");
 
 app.get("/", (_req, res) => res.render("home"));
-app.get("/login", (_req, res) => res.render("login", { error: null }));
-app.post("/login", (req, res) => {
-  const mobile = String(req.body.mobile || "").replace(/\D/g, "").slice(-10);
-  if (mobile === LOGIN_MOBILE && req.body.password === PASSWORD) {
-    req.session.family = LOGIN_MOBILE;
-    return res.redirect("/family");
-  }
-  res.status(401).render("login", { error: "That mobile number and password don't match our records." });
-});
-app.get("/logout", (_req, res) => res.render("logout"));
-app.post("/logout", (req, res) => {
-  req.session = null;
-  res.redirect("/");
-});
+// There's no sign-in any more; old links land on the family's records.
+app.get(["/login", "/logout"], (_req, res) => res.redirect("/family"));
 
-// Sandbox-only sign-in for automated agents: a link signed by the Raahat server, valid for minutes.
-app.get("/auth/agent", (req, res) => {
-  const exp = Number(req.query.exp), sig = String(req.query.sig || ""), next = String(req.query.next || "/family");
-  if (!AGENT_LOGIN_SECRET || !exp || exp < Date.now() || exp > Date.now() + 5 * 60 * 1000) return res.status(403).send("This sign-in link is invalid or has expired.");
-  const expected = crypto.createHmac("sha256", AGENT_LOGIN_SECRET).update(`agent-login:${exp}`).digest("hex");
-  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return res.status(403).send("This sign-in link is invalid or has expired.");
-  req.session.family = LOGIN_MOBILE;
-  res.redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/family");
-});
-
-app.get("/family", requireLogin, h(async (_req, res) => {
+app.get("/family", h(async (_req, res) => {
   const state = await load();
   res.render("family", { patients: state.patients });
 }));
 
-app.get("/patients/:uhid", requireLogin, h(async (req, res) => {
+app.get("/patients/:uhid", h(async (req, res) => {
   const patient = (await load()).patients.find((p) => p.uhid === req.params.uhid);
   if (!patient) return res.status(404).send("Patient not found");
   res.render("patient", { patient, slug });
 }));
 
-app.get("/patients/:uhid/admissions/:ip", requireLogin, h(async (req, res) => {
+app.get("/patients/:uhid/admissions/:ip", h(async (req, res) => {
   const state = await load();
   const { patient, admission } = findAdmission(state, req.params.uhid, req.params.ip);
   if (!admission) return res.status(404).send("Admission not found");
   res.render("admission", { patient, admission });
 }));
 
-app.get("/documents/:id", requireLogin, h(async (req, res) => {
+app.get("/documents/:id", h(async (req, res) => {
   const state = await load();
   const doc = state.patients.flatMap((p) => p.admissions).flatMap((a) => a.documents).find((d) => d.id === req.params.id);
   const bytes = doc && (await readDocument(doc));
@@ -102,7 +73,7 @@ app.get("/documents/:id", requireLogin, h(async (req, res) => {
 // desk takes requests from signed-in automated agents through this JSON endpoint only.
 const CERTIFY = /sign|stamp|seal|certif|attest|original|authori[sz]ed/i;
 
-app.post("/api/patients/:uhid/admissions/:ip/request", requireLogin, express.json(), h(async (req, res) => {
+app.post("/api/patients/:uhid/admissions/:ip/request", express.json(), h(async (req, res) => {
   const state = await load();
   const { patient, admission } = findAdmission(state, req.params.uhid, req.params.ip);
   if (!admission) return res.status(404).json({ error: "Admission not found" });
