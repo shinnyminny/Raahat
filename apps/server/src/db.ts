@@ -55,10 +55,31 @@ db.exec(`
   );
 `);
 
+db.exec(`
+  -- TinyFish runs (agent runs and scripted browser sessions) and what they produced.
+  CREATE TABLE IF NOT EXISTS runs (
+    id TEXT PRIMARY KEY,
+    case_id TEXT,
+    kind TEXT NOT NULL,          -- read_query | submit | check_status | guidance
+    status TEXT NOT NULL,        -- RUNNING | COMPLETED | FAILED
+    tinyfish_run_id TEXT,
+    streaming_url TEXT,
+    progress TEXT NOT NULL DEFAULT '[]', -- JSON string[]
+    result TEXT,                 -- JSON
+    error TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+`);
+
 // Columns added after the first release; ALTER fails harmlessly once they exist.
 for (const sql of [
   "ALTER TABLE documents ADD COLUMN classification TEXT", // JSON from classifyDocument
   "ALTER TABLE cases ADD COLUMN hospital_request TEXT",   // JSON draft letter to the hospital
+  "ALTER TABLE cases ADD COLUMN portal_query_id TEXT",    // the query's id on the insurer portal, e.g. Q-1
+  "ALTER TABLE cases ADD COLUMN ack_evidence TEXT",       // JSON: screenshot file, files listed on the ack page
 ]) {
   try {
     db.exec(sql);
@@ -66,3 +87,9 @@ for (const sql of [
     // column already exists
   }
 }
+
+export const kvGet = (key: string) =>
+  (db.prepare("SELECT value FROM kv WHERE key = ?").get(key) as { value: string } | undefined)?.value ?? null;
+
+export const kvSet = (key: string, value: string) =>
+  db.prepare("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);

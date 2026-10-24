@@ -19,6 +19,8 @@ export interface CaseRow {
   payment_status: string | null;
   insurer_checked_at: string | null;
   hospital_request: string | null; // JSON HospitalRequest
+  portal_query_id: string | null;
+  ack_evidence: string | null;     // JSON SubmitResult
   created_at: string;
   updated_at: string;
 }
@@ -44,13 +46,20 @@ export function logEvent(caseId: string, type: string, detail: unknown = null, f
   ).run(caseId, type, from ?? null, to ?? null, detail == null ? null : JSON.stringify(detail), now());
 }
 
-export function createCase(claimId: string, queryText: string): CaseRow {
+// `source` records where the query text came from: pasted by the caregiver, or read from
+// the insurer portal by a TinyFish run (with its run id).
+export function createCase(
+  claimId: string,
+  queryText: string,
+  portalQueryId: string | null = null,
+  source: { kind: "pasted" } | { kind: "tinyfish"; runId: string } = { kind: "pasted" }
+): CaseRow {
   const id = `case_${crypto.randomUUID().slice(0, 8)}`;
   const t = now();
   db.prepare(
-    "INSERT INTO cases (id, claim_id, query_text, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
-  ).run(id, claimId, queryText, CaseState.QUERY_RECEIVED, t, t);
-  logEvent(id, "case_created", { claimId }, undefined, CaseState.QUERY_RECEIVED);
+    "INSERT INTO cases (id, claim_id, query_text, state, portal_query_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+  ).run(id, claimId, queryText, CaseState.QUERY_RECEIVED, portalQueryId, t, t);
+  logEvent(id, "case_created", { claimId, portalQueryId, querySource: source }, undefined, CaseState.QUERY_RECEIVED);
   return getCase(id)!;
 }
 

@@ -22,7 +22,8 @@ app.use(
   cookieSession({
     name: "kavach_session",
     keys: [process.env.SESSION_SECRET || "kavach-sandbox"],
-    maxAge: 30 * 60 * 1000,
+    // Long enough for a saved TinyFish browser profile to stay logged in through a demo day.
+    maxAge: (Number(process.env.SESSION_MAX_AGE_HOURS) || 12) * 60 * 60 * 1000,
     sameSite: "lax",
   })
 );

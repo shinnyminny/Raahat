@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, docTypeLabel, type CaseDetail, type HospitalRequest } from "../api";
+import { RunPanel } from "../RunPanel";
 import { stages, stateLabel } from "../stateLabels";
 
 export function CaseView({ id }: { id: string }) {
@@ -26,8 +27,19 @@ export function CaseView({ id }: { id: string }) {
     }
   };
 
+  // While TinyFish is working on this case, refresh every few seconds to show progress.
+  const active =
+    detail?.case.state === "SUBMITTING" ||
+    detail?.runs.submit?.status === "RUNNING" ||
+    detail?.runs.check_status?.status === "RUNNING";
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(reload, 2500);
+    return () => clearInterval(t);
+  }, [active, reload]);
+
   if (!detail) return error ? <p className="error">{error}</p> : <p className="muted">Loading…</p>;
-  const { case: c, documents, events } = detail;
+  const { case: c, documents, events, runs } = detail;
   const stageIndex = stages.findIndex((s) => s.states.includes(c.state));
   const matching = new Set(c.match_result?.matchingDocumentIds ?? []);
 
@@ -128,8 +140,23 @@ export function CaseView({ id }: { id: string }) {
         </section>
       )}
 
-      {c.state === "APPROVED" && (
-        <ManualSubmit busy={busy} onSubmit={(ack) => run(() => api.submit(c.id, ack))} />
+      {(c.state === "APPROVED" || c.state === "SUBMITTING") && (
+        <section className="card">
+          <h2>Submit to the insurer</h2>
+          {c.state === "APPROVED" && (
+            <>
+              <p className="muted">
+                TinyFish opens the insurer's website, logs in, attaches exactly the files you approved, submits, and keeps the acknowledgement as evidence.
+              </p>
+              {runs.submit?.status === "FAILED" && <RunPanel run={runs.submit} title="Last attempt" />}
+              <button type="button" disabled={busy} onClick={() => run(() => api.submitWithTinyFish(c.id))}>
+                Submit with TinyFish &rarr;
+              </button>
+              <ManualSubmit busy={busy} onSubmit={(ack) => run(() => api.submit(c.id, ack))} />
+            </>
+          )}
+          {c.state === "SUBMITTING" && runs.submit && <RunPanel run={runs.submit} title="Submitting on the insurer's website" />}
+        </section>
       )}
 
       {c.ack_no && (
@@ -247,15 +274,14 @@ function ApproveForm({ busy, onApprove }: { busy: boolean; onApprove: () => void
 function ManualSubmit({ busy, onSubmit }: { busy: boolean; onSubmit: (ack: string) => void }) {
   const [ack, setAck] = useState("");
   return (
-    <section className="card">
-      <h2>Submit on the insurer's website</h2>
-      <p className="muted">Automatic submission comes next. For now, submit on the insurer portal and record the acknowledgement number here.</p>
+    <details className="manual-submit">
+      <summary>Submitted it yourself instead?</summary>
       <form className="form" onSubmit={(e: FormEvent) => { e.preventDefault(); onSubmit(ack); }}>
-        <label htmlFor="ack">Acknowledgement number</label>
+        <label htmlFor="ack">Acknowledgement number from the insurer</label>
         <input id="ack" value={ack} onChange={(e) => setAck(e.target.value)} placeholder="ACK-KHI-2026-…" required />
-        <button type="submit" disabled={busy}>Record submission</button>
+        <button type="submit" className="button-secondary" disabled={busy}>Record submission</button>
       </form>
-    </section>
+    </details>
   );
 }
 
@@ -281,6 +307,12 @@ function StatusBadges({ c }: { c: CaseDetail["case"] }) {
       <p className="muted">
         Insurer's own words, shown as they appear.{checked && ` Last checked ${checked}.`} Uploaded is not the same as cleared.
       </p>
+      {c.ack_evidence && (
+        <p className="evidence">
+          Submitted by TinyFish on {new Date(c.ack_evidence.submittedAt).toLocaleString("en-IN")}.{" "}
+          <a href={api.evidenceUrl(c.ack_evidence.screenshot)} target="_blank" rel="noreferrer">View the insurer's acknowledgement page</a>
+        </p>
+      )}
     </section>
   );
 }

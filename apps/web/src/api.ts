@@ -63,6 +63,8 @@ export interface Case {
   payment_status: string | null;
   insurer_checked_at: string | null;
   hospital_request: HospitalRequest | null;
+  portal_query_id: string | null;
+  ack_evidence: { ackNo: string; screenshot: string; submittedAt: string; filesListed: string[] } | null;
   created_at: string;
 }
 
@@ -86,10 +88,40 @@ export interface Event {
   created_at: string;
 }
 
+export interface Run<R = unknown> {
+  id: string;
+  kind: "read_query" | "submit" | "check_status" | "guidance";
+  status: "RUNNING" | "COMPLETED" | "FAILED";
+  streaming_url: string | null;
+  progress: string[];
+  result: R | null;
+  error: string | null;
+  created_at: string;
+}
+
+export interface PortalQuery {
+  claimNumber: string;
+  claimStatus: string;
+  queryId: string;
+  queryStatus: string;
+  raisedOn: string | null;
+  dueBy: string | null;
+  queryText: string;
+}
+
+export interface InsurerGuidance {
+  insurer: string;
+  sourceUrl: string;
+  pageTitle: string;
+  documents: string[];
+  fetchedAt: string;
+}
+
 export interface CaseDetail {
   case: Case;
   documents: Doc[];
   events: Event[];
+  runs: { submit: Run | null; check_status: Run | null };
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -105,7 +137,15 @@ const post = <T>(path: string, data: unknown = {}) =>
 export const api = {
   listCases: () => call<Case[]>("/cases"),
   getCase: (id: string) => call<CaseDetail>(`/cases/${id}`),
-  createCase: (claimId: string, queryText: string) => post<Case>("/cases", { claimId, queryText }),
+  createCase: (claimId: string, queryText: string, portalQueryId?: string, fetchRunId?: string) =>
+    post<Case>("/cases", { claimId, queryText, portalQueryId, fetchRunId }),
+  fetchQuery: (claimId: string) => post<{ runId: string }>("/portal/fetch-query", { claimId }),
+  getRun: <R,>(runId: string) => call<Run<R>>(`/runs/${runId}`),
+  submitWithTinyFish: (id: string) => post<{ runId: string }>(`/cases/${id}/submit`, {}),
+  checkStatus: (id: string) => post<{ runId: string }>(`/cases/${id}/check-status`),
+  guidance: () => call<{ guidance: InsurerGuidance | null; run: Run | null }>("/guidance"),
+  refreshGuidance: () => post<{ runId: string }>("/guidance/refresh"),
+  evidenceUrl: (file: string) => `/api/evidence/${encodeURIComponent(file)}`,
   uploadDocuments: (id: string, files: File[]) => {
     const form = new FormData();
     files.forEach((f) => form.append("documents", f));
