@@ -92,7 +92,7 @@ app.post("/logout", (req, res) => {
 const CLAIMS_PER_PAGE = 2;
 
 app.get("/dashboard", requireLogin, h(async (req, res) => {
-  const state = await load();
+  const state = await autoReview(await load());
   const total = state.claims.length;
   const pages = Math.max(1, Math.ceil(total / CLAIMS_PER_PAGE));
   const page = Math.min(pages, Math.max(1, Number(req.query.page) || 1));
@@ -130,7 +130,7 @@ const ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
 
 app.get("/claims/:id", requireLogin, h(async (req, res) => {
-  const claim = (await load()).claims.find((c) => c.id === req.params.id);
+  const claim = (await autoReview(await load())).claims.find((c) => c.id === req.params.id);
   if (!claim) return res.status(404).send("Claim not found");
   const tab = TABS.includes(req.query.tab) ? req.query.tab : "overview";
   res.render("claim", { claim, tab });
@@ -205,18 +205,100 @@ app.get("/claims/:id/queries/:qid/ack/:ackNo", requireLogin, h(async (req, res) 
 const requireKey = (req, res, next) => (req.query.key === BACKOFFICE_KEY ? next() : res.status(403).send("Forbidden"));
 const backToOffice = (req, res) => res.redirect(`/backoffice?key=${encodeURIComponent(req.query.key)}`);
 
+const inr = (n) => `Rs. ${Number(n).toLocaleString("en-IN")}`;
+const addDays = (days) => {
+  const d = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+};
+
+function resolveQuery(claim, query) {
+  query.status = "Resolved";
+  query.resolvedAt = new Date().toISOString();
+  claim.status = "Under review";
+  claim.history.push({ on: today(), text: `Query ${query.id} resolved.` });
+}
+
+function reopenQuery(claim, query, remark) {
+  query.status = "Reopened";
+  query.remark = remark;
+  query.dueBy = addDays(7);
+  claim.status = "Query raised";
+  claim.history.push({ on: today(), text: `Query ${query.id} reopened: ${remark}` });
+}
+
+// Sandbox auto-reviewer: 60 seconds after a response, accept it if the document type matches
+// what the query expects, otherwise reopen the query with a remark. Runs whenever pages load.
+const AUTO_REVIEW_AFTER_MS = 60 * 1000;
+async function autoReview(state) {
+  if (!state.settings?.autoReview) return state;
+  let changed = false;
+  for (const claim of state.claims) {
+    for (const query of claim.queries) {
+      const last = query.responses.at(-1);
+      if (query.status !== "Responded - Under review" || !last) continue;
+      if (Date.now() - new Date(last.submittedAt).getTime() < AUTO_REVIEW_AFTER_MS) continue;
+      if (last.docType === query.expects) resolveQuery(claim, query);
+      else reopenQuery(claim, query, `The document submitted (${last.docTypeLabel}) is not what was requested. Please submit the ${DOC_TYPES[query.expects] ?? "requested document"}.`);
+      changed = true;
+    }
+  }
+  if (changed) await save(state);
+  return state;
+}
+
 app.get("/backoffice", requireKey, h(async (req, res) => {
-  const items = (await load()).claims.flatMap((claim) => claim.queries.map((query) => ({ claim, query })));
-  res.render("backoffice", { items, key: req.query.key });
+  const state = await autoReview(await load());
+  res.render("backoffice", { state, key: req.query.key });
 }));
 
 app.post("/backoffice/claims/:id/queries/:qid/resolve", requireKey, h(async (req, res) => {
   const state = await load();
   const { claim, query } = findQuery(state, req.params.id, req.params.qid);
   if (!query) return res.status(404).send("Query not found");
-  query.status = "Resolved";
-  query.resolvedAt = new Date().toISOString();
-  claim.status = "Under review";
+  resolveQuery(claim, query);
+  await save(state);
+  backToOffice(req, res);
+}));
+
+app.post("/backoffice/claims/:id/queries/:qid/reopen", requireKey, h(async (req, res) => {
+  const state = await load();
+  const { claim, query } = findQuery(state, req.params.id, req.params.qid);
+  if (!query) return res.status(404).send("Query not found");
+  reopenQuery(claim, query, String(req.body.remark || "").trim().slice(0, 300) || "The document submitted does not meet the requirement.");
+  await save(state);
+  backToOffice(req, res);
+}));
+
+app.post("/backoffice/claims/:id/approve", requireKey, h(async (req, res) => {
+  const state = await load();
+  const claim = state.claims.find((c) => c.id === req.params.id);
+  if (!claim) return res.status(404).send("Claim not found");
+  const deduction = Math.max(0, Number(req.body.deduction) || 0);
+  const amount = Math.max(0, claim.amountClaimed - deduction);
+  const reason = String(req.body.reason || "non-payable items").trim().slice(0, 100);
+  claim.status = "Approved";
+  claim.approvedAmount = amount;
+  claim.decision = `Approved - ${inr(amount)}${deduction ? ` (${inr(deduction)} ${reason} deducted)` : ""}`;
+  claim.history.push({ on: today(), text: `Claim approved for ${inr(amount)}.` });
+  await save(state);
+  backToOffice(req, res);
+}));
+
+app.post("/backoffice/claims/:id/settle", requireKey, h(async (req, res) => {
+  const state = await load();
+  const claim = state.claims.find((c) => c.id === req.params.id);
+  if (!claim || claim.status !== "Approved") return res.status(409).send("Only an approved claim can be settled");
+  const utr = String(req.body.utr || "").trim().toUpperCase().slice(0, 22) || `KKBKH26${crypto.randomInt(10000000, 99999999)}`;
+  claim.status = "Settled";
+  claim.payment = `Settled - ${inr(claim.approvedAmount)} paid by NEFT, UTR ${utr}, on ${today()}`;
+  claim.history.push({ on: today(), text: `Payment of ${inr(claim.approvedAmount)} settled by NEFT (UTR ${utr}).` });
+  await save(state);
+  backToOffice(req, res);
+}));
+
+app.post("/backoffice/settings", requireKey, h(async (req, res) => {
+  const state = await load();
+  state.settings = { ...state.settings, autoReview: req.body.autoReview === "on", otpLogin: req.body.otpLogin === "on" };
   await save(state);
   backToOffice(req, res);
 }));

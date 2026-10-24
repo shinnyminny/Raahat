@@ -54,6 +54,14 @@ test("rules reject an 'itemised bill' that has no line items or isn't from the h
   assert.equal(matchDocuments(u, [gemini("ok", "itemised_bill")]).satisfied, true);
 });
 
+test("a document the insurer already rejected no longer counts as the answer", () => {
+  const docs = [gemini("sent", "itemised_bill")];
+  assert.equal(matchDocuments(itemisedQuery, docs).satisfied, true);
+  const r = matchDocuments(itemisedQuery, docs, { rejectedIds: new Set(["sent"]), insurerRemark: "Not signed and stamped." });
+  assert.equal(r.satisfied, false);
+  assert.match(r.verdicts[0].reason, /reopened the query: "Not signed and stamped\."/);
+});
+
 test("every document gets a verdict with a reason", () => {
   const r = matchDocuments(itemisedQuery, [gemini("s", "bill_summary"), gemini("i", "itemised_bill")]);
   assert.equal(r.verdicts.length, 2);

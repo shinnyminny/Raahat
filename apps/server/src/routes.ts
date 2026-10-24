@@ -132,7 +132,10 @@ api.post("/cases/:id/match", h((req, res) => {
   const c = loadCase(req.params.id);
   const understanding = parse(c.understanding) as Understanding | null;
   if (!understanding) throw new HttpError(409, "Understand the query before matching documents");
-  const result = matchDocuments(understanding, listDocuments(c.id).map(presentDoc));
+  const result = matchDocuments(understanding, listDocuments(c.id).map(presentDoc), {
+    rejectedIds: new Set(parse(c.rejected_document_ids) ?? []),
+    insurerRemark: c.insurer_remark,
+  });
   const to = result.satisfied ? CaseState.DOCS_MATCHED : CaseState.HOSPITAL_REQUEST_NEEDED;
   res.json(present(transition(c.id, to, { match_result: JSON.stringify(result) }, result)));
 }));
@@ -237,25 +240,36 @@ api.post("/cases/:id/submit", h((req, res) => {
 }));
 
 // Records what the insurer's site shows, verbatim. Only explicit query wording moves the case.
-function applyInsurerStatus(caseId: string, s: { queryStatus: string; claimDecision?: string | null; paymentStatus?: string | null }, source: string) {
+function applyInsurerStatus(
+  caseId: string,
+  s: { queryStatus: string; reviewerRemark?: string | null; claimDecision?: string | null; paymentStatus?: string | null },
+  source: string
+) {
   const c = loadCase(caseId);
-  const observed = {
+  const observed: Partial<CaseRow> = {
     insurer_query_status: s.queryStatus.trim(),
+    insurer_remark: s.reviewerRemark?.trim() || c.insurer_remark,
     claim_decision: s.claimDecision?.trim() || c.claim_decision,
     payment_status: s.paymentStatus?.trim() || c.payment_status,
     insurer_checked_at: new Date().toISOString(),
   };
   logEvent(c.id, "insurer_status_observed", { ...observed, source });
   const next = stateFromInsurerQueryStatus(s.queryStatus);
+  if (next === CaseState.QUERY_REOPENED && c.state === CaseState.RESPONSE_UPLOADED) {
+    // What was sent didn't satisfy the insurer, so it must not count as the answer again.
+    const sent = ((parse(c.approved_documents) ?? []) as { id: string }[]).map((d) => d.id);
+    const rejected = new Set<string>([...(parse(c.rejected_document_ids) ?? []), ...sent]);
+    observed.rejected_document_ids = JSON.stringify([...rejected]);
+  }
   if (next && c.state === CaseState.RESPONSE_UPLOADED) return transition(c.id, next, observed, { queryStatus: s.queryStatus, source });
   updateFields(c.id, observed);
   return getCase(c.id)!;
 }
 
 api.post("/cases/:id/insurer-status", h((req, res) => {
-  const { queryStatus, claimDecision, paymentStatus } = req.body ?? {};
+  const { queryStatus, reviewerRemark, claimDecision, paymentStatus } = req.body ?? {};
   if (!queryStatus?.trim()) throw new HttpError(400, "queryStatus is required");
-  res.json(present(applyInsurerStatus(loadCase(req.params.id).id, { queryStatus, claimDecision, paymentStatus }, "manual")));
+  res.json(present(applyInsurerStatus(loadCase(req.params.id).id, { queryStatus, reviewerRemark, claimDecision, paymentStatus }, "manual")));
 }));
 
 // Asks TinyFish to read the claim's current status on the insurer portal.

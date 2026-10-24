@@ -80,6 +80,8 @@ for (const sql of [
   "ALTER TABLE cases ADD COLUMN hospital_request TEXT",   // JSON draft letter to the hospital
   "ALTER TABLE cases ADD COLUMN portal_query_id TEXT",    // the query's id on the insurer portal, e.g. Q-1
   "ALTER TABLE cases ADD COLUMN ack_evidence TEXT",       // JSON: screenshot file, files listed on the ack page
+  "ALTER TABLE cases ADD COLUMN insurer_remark TEXT",     // reviewer's remark on the query, verbatim
+  "ALTER TABLE cases ADD COLUMN rejected_document_ids TEXT", // JSON string[]: sent, then the insurer reopened the query
 ]) {
   try {
     db.exec(sql);

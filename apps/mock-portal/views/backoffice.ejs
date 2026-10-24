@@ -1,30 +1,71 @@
 <%- include('partials/header', { title: 'Back office' }) %>
-<h1>Insurer back office (demo)</h1>
-<form method="post" action="/backoffice/reset?key=<%= key %>" class="toolbar">
-  <button type="submit" class="secondary">Reset demo data</button>
-</form>
-<table>
-  <thead><tr><th>Claim</th><th>Query</th><th>Status</th><th>Uploaded files</th><th>Action</th></tr></thead>
-  <tbody>
-  <% items.forEach(({ claim, query }) => { %>
-    <tr>
-      <td><%= claim.id %></td>
-      <td><%= query.id %></td>
-      <td><span class="chip"><%= query.status %></span></td>
-      <td>
-        <% query.responses.forEach(r => r.files.forEach(f => { %>
-          <a href="/backoffice/uploads/<%= f.storedAs %>?key=<%= key %>&type=<%= encodeURIComponent(f.type || 'application/pdf') %>" target="_blank"><%= f.name %></a><br>
-        <% })) %>
-      </td>
-      <td>
-        <% if (query.status !== 'Resolved') { %>
-          <form method="post" action="/backoffice/claims/<%= claim.id %>/queries/<%= query.id %>/resolve?key=<%= key %>">
-            <button type="submit">Mark query resolved</button>
-          </form>
+<h1>Insurer back office <small class="muted">(sandbox reviewer)</small></h1>
+
+<section class="card toolbar">
+  <form method="post" action="/backoffice/settings?key=<%= key %>" class="toolbar">
+    <label class="checkbox"><input type="checkbox" name="autoReview" <%= state.settings.autoReview ? 'checked' : '' %>> Auto-review responses after 60 s</label>
+    <label class="checkbox"><input type="checkbox" name="otpLogin" <%= state.settings.otpLogin ? 'checked' : '' %>> Require OTP at login</label>
+    <button type="submit" class="secondary">Save settings</button>
+  </form>
+  <form method="post" action="/backoffice/reset?key=<%= key %>">
+    <button type="submit" class="danger">Reset demo data</button>
+  </form>
+  <% if (typeof pendingOtp !== 'undefined' && pendingOtp) { %>
+    <p class="notice">OTP sent to <%= state.policy.mobileMasked %>: <strong data-testid="pending-otp"><%= pendingOtp %></strong> (sandbox only; a real insurer never shows this)</p>
+  <% } %>
+</section>
+
+<% state.claims.forEach(claim => { %>
+  <section class="card">
+    <div class="claim-head">
+      <div>
+        <h2><%= claim.id %></h2>
+        <p class="muted"><%= claim.patient %> &middot; <%= claim.hospital %> &middot; claimed &#8377;<%= claim.amountClaimed.toLocaleString('en-IN') %></p>
+      </div>
+      <span class="chip chip-lg"><%= claim.status %></span>
+    </div>
+    <% if (claim.decision) { %><p><strong>Decision:</strong> <%= claim.decision %></p><% } %>
+    <% if (claim.payment) { %><p><strong>Payment:</strong> <%= claim.payment %></p><% } %>
+
+    <% claim.queries.forEach(q => { %>
+      <article class="query">
+        <header><strong><%= q.id %></strong> <span class="chip"><%= q.status %></span> <span class="muted">expects: <%= q.expects %></span></header>
+        <p class="muted"><%= q.text %></p>
+        <% q.responses.forEach(r => { %>
+          <p>
+            <%= r.ackNo %> &middot; <%= r.docTypeLabel %> &middot;
+            <% r.files.forEach(f => { %>
+              <a href="/backoffice/uploads/<%= f.storedAs %>?key=<%= key %>&type=<%= encodeURIComponent(f.type || 'application/pdf') %>" target="_blank"><%= f.name %></a>
+            <% }) %>
+            <% if (r.remarks) { %><br><span class="muted">"<%= r.remarks %>"</span><% } %>
+          </p>
+        <% }) %>
+        <% if (q.status === 'Responded - Under review') { %>
+          <div class="toolbar">
+            <form method="post" action="/backoffice/claims/<%= claim.id %>/queries/<%= q.id %>/resolve?key=<%= key %>">
+              <button type="submit">Mark query resolved</button>
+            </form>
+            <form method="post" action="/backoffice/claims/<%= claim.id %>/queries/<%= q.id %>/reopen?key=<%= key %>" class="toolbar">
+              <input name="remark" size="44" placeholder="Remark, e.g. Uploaded document is a bill summary; itemised bill still required.">
+              <button type="submit" class="secondary">Reopen with remark</button>
+            </form>
+          </div>
         <% } %>
-      </td>
-    </tr>
-  <% }) %>
-  </tbody>
-</table>
+      </article>
+    <% }) %>
+
+    <% if (claim.status === 'Under review') { %>
+      <form method="post" action="/backoffice/claims/<%= claim.id %>/approve?key=<%= key %>" class="toolbar">
+        <label>Deduction &#8377; <input name="deduction" type="number" min="0" value="13150" size="8"></label>
+        <input name="reason" value="non-payable consumables" size="22">
+        <button type="submit">Approve claim</button>
+      </form>
+    <% } else if (claim.status === 'Approved') { %>
+      <form method="post" action="/backoffice/claims/<%= claim.id %>/settle?key=<%= key %>" class="toolbar">
+        <input name="utr" placeholder="NEFT UTR (blank = generate)" size="26">
+        <button type="submit">Mark settled</button>
+      </form>
+    <% } %>
+  </section>
+<% }) %>
 <%- include('partials/footer') %>

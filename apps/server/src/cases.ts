@@ -21,6 +21,8 @@ export interface CaseRow {
   hospital_request: string | null; // JSON HospitalRequest
   portal_query_id: string | null;
   ack_evidence: string | null;     // JSON SubmitResult
+  insurer_remark: string | null;
+  rejected_document_ids: string | null; // JSON string[]
   created_at: string;
   updated_at: string;
 }

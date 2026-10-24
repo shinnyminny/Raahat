@@ -33,11 +33,20 @@ const label: Record<DocType, string> = {
   other: "another kind of document",
 };
 
-function judge(u: Understanding, d: MatchableDoc): DocVerdict {
+export interface MatchContext {
+  // Documents already sent for this query before the insurer reopened it.
+  rejectedIds?: Set<string>;
+  insurerRemark?: string | null;
+}
+
+function judge(u: Understanding, d: MatchableDoc, ctx: MatchContext): DocVerdict {
   const c = d.classification;
   const type = (c?.docType ?? d.doc_type ?? "other") as DocType;
   const no = (reason: string) => ({ id: d.id, satisfies: false, reason });
 
+  if (ctx.rejectedIds?.has(d.id)) {
+    return no(`You already sent this and the insurer reopened the query${ctx.insurerRemark ? `: "${ctx.insurerRemark}"` : "."}`);
+  }
   if (type !== u.requiredDocType) return no(`This is ${label[type]}, not ${label[u.requiredDocType]}.`);
   // Without Gemini the rules can only go by type; explicit facts are checked when known.
   if (c?.source === "gemini") {
@@ -48,8 +57,8 @@ function judge(u: Understanding, d: MatchableDoc): DocVerdict {
   return { id: d.id, satisfies: true, reason: `This is ${label[type]}${c?.source === "gemini" ? " and shows what the insurer asked for" : ""}.` };
 }
 
-export function matchDocuments(u: Understanding, docs: MatchableDoc[]): MatchResult {
-  const verdicts = docs.map((d) => judge(u, d));
+export function matchDocuments(u: Understanding, docs: MatchableDoc[], ctx: MatchContext = {}): MatchResult {
+  const verdicts = docs.map((d) => judge(u, d, ctx));
   const matching = verdicts.filter((v) => v.satisfies).map((v) => v.id);
   return {
     satisfied: matching.length > 0,

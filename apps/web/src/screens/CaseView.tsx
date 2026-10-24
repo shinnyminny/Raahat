@@ -57,6 +57,14 @@ export function CaseView({ id }: { id: string }) {
 
       {error && <p className="error" role="alert">{error}</p>}
 
+      {c.state === "QUERY_REOPENED" && (
+        <section className="card reopened">
+          <h2>The insurer reopened this query</h2>
+          {c.insurer_remark ? <blockquote>{c.insurer_remark}</blockquote> : <p>They did not accept the last response.</p>}
+          <p className="muted">What you sent before won't count again. Add the document the insurer is asking for below, then review and submit a new response.</p>
+        </section>
+      )}
+
       <section className="card">
         <h2>What the insurer is asking</h2>
         <blockquote>{c.query_text}</blockquote>
