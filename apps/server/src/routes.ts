@@ -231,6 +231,10 @@ api.post("/cases/:id/fetch-hospital", h((req, res) => {
     c.id,
     (_id, progress) =>
       fetchHospitalDocuments({ claimId: c.claim_id, uhid, ip, items }, progress, async (f) => {
+        // A byte-identical copy of a file the insurer rejected would only be rejected again.
+        const rejectedHashes = new Set(Object.keys(parse(getCase(c.id)!.rejections) ?? {}).map((id) => getDocument(id)?.sha256));
+        const sha = crypto.createHash("sha256").update(f.bytes).digest("hex");
+        if (rejectedHashes.has(sha)) return null;
         const storedAs = saveUpload(f.bytes);
         const classification = await classifyDocument(path.join(uploadsDir, storedAs), "application/pdf", f.fileName);
         return addDocument({

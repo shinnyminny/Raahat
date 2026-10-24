@@ -91,7 +91,7 @@ async function requestFromDesk(page: Page, type: string, reason: string) {
 export async function fetchHospitalDocuments(
   input: { claimId: string; uhid: string; ip: string; items: FetchItem[] },
   progress: (msg: string) => void,
-  save: (file: DownloadedFile) => Promise<string>
+  save: (file: DownloadedFile) => Promise<string | null> // null: the same file the insurer already rejected
 ): Promise<FetchOutcome[]> {
   const { url } = hospitalConfig();
   progress("Starting a secure TinyFish browser…");
@@ -117,22 +117,26 @@ export async function fetchHospitalDocuments(
         ({ requestNo, outcome } = await requestFromDesk(page, item.type, reason));
         progress(`Records desk: ${outcome}`);
         records = await currentRecords(page, item.type);
-        if (item.rejectedRemark) records = records.filter((r) => r.certified);
+        // Prefer a copy the desk certified for this request; otherwise take what it made available
+        // (the server skips a file identical to one the insurer already rejected).
+        if (item.rejectedRemark && records.some((r) => r.certified)) records = records.filter((r) => r.certified);
       }
       if (!records.length) {
         outcomes.push({ type: item.type, label: item.label, outcome: outcome || `No ${item.label.toLowerCase()} is on record.`, requestNo, documentIds: [] });
         continue;
       }
       const documentIds: string[] = [];
+      let sameAsRejected = 0;
       for (const r of records) {
         progress(`Downloading "${r.title}"…`);
         const { fileName, bytes } = await download(page, r.id);
-        documentIds.push(await save({ type: item.type, hospitalDocId: r.id, title: r.title, fileName, certified: r.certified, requestNo, bytes }));
+        const id = await save({ type: item.type, hospitalDocId: r.id, title: r.title, fileName, certified: r.certified, requestNo, bytes });
+        if (id) documentIds.push(id);
+        else sameAsRejected++;
       }
-      outcomes.push({
-        type: item.type, label: item.label, requestNo, documentIds,
-        outcome: outcome || `Downloaded ${records.map((r) => `"${r.title}"`).join(", ")}.`,
-      });
+      const got = documentIds.length ? `Downloaded ${records.map((r) => `"${r.title}"`).join(", ")}.` : "";
+      const skipped = sameAsRejected ? " The hospital's copy is the same file the insurer rejected, so it wasn't added; ask the hospital for a corrected one." : "";
+      outcomes.push({ type: item.type, label: item.label, requestNo, documentIds, outcome: [outcome, got].filter(Boolean).join(" ") + skipped });
     }
     await browser.close().catch(() => undefined);
     return outcomes;

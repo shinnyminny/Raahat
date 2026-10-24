@@ -315,6 +315,13 @@ function MissingPanel({ c, open, busy, fetchRun, onNotHeld, onFetch }: {
       {live && (
         <>
           {fetchRun && (fetching || fetchRun.status === "FAILED") && <RunPanel run={fetchRun} title={`TinyFish is getting documents from ${portal}`} />}
+          {fetchRun?.status === "COMPLETED" && (fetchRun.result as { label: string; outcome: string; documentIds: string[] }[] | null)
+            ?.filter((o) => !o.documentIds.length)
+            .map((o) => (
+              <p key={o.label} className="req-warning" role="status">
+                Last try at {portal}, {o.label.toLowerCase()}: nothing new came back. The hospital said: “{o.outcome}”
+              </p>
+            ))}
           <button type="button" disabled={busy || fetching || !toFetch.length || !patientReady} onClick={onFetch}>
             {fetching ? "Getting documents…" : `Get ${toFetch.length > 1 ? "them" : "it"} from ${portal}`}
           </button>
