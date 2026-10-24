@@ -1,0 +1,249 @@
+{
+  "hospital": {
+    "name": "Sunrise Multispeciality Hospital",
+    "portal": "Sunrise MyRecords"
+  },
+  "patients": [
+    {
+      "uhid": "SMH-UH-778213",
+      "name": "Ramesh Sharma",
+      "sex": "Male",
+      "dob": "1965-03-14",
+      "age": 61,
+      "bloodGroup": "B+",
+      "mobile": "+91 ******4821",
+      "address": "Flat 12B, Dwarka Sector 9 (fictional), New Delhi 110075",
+      "policyNo": "KHI-2026-448812",
+      "admissions": [
+        {
+          "ip": "SMH/IP/2026/10421",
+          "claim": "CLM-DEMO-RH-001",
+          "admitted": "02-Oct-2026 09:40",
+          "discharged": "07-Oct-2026 12:15",
+          "ward": "Twin sharing, Ward 3B, Bed 12",
+          "consultant": "Dr. Anil Mehta (General & Laparoscopic Surgery)",
+          "diagnosis": "Acute calculous cholecystitis",
+          "procedure": "Laparoscopic cholecystectomy (03-Oct-2026)",
+          "total": 184350,
+          "billNo": "SMH/FB/2026/05518",
+          "documents": [
+            {
+              "id": "SMH-IP-2026-10421-discharge_summary",
+              "type": "discharge_summary",
+              "title": "Discharge summary",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/discharge_summary.pdf",
+              "issuedOn": "2026-10-07"
+            },
+            {
+              "id": "SMH-IP-2026-10421-bill_summary",
+              "type": "bill_summary",
+              "title": "Bill summary",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/bill_summary.pdf",
+              "issuedOn": "2026-10-07"
+            },
+            {
+              "id": "SMH-IP-2026-10421-payment_receipt",
+              "type": "payment_receipt",
+              "title": "Payment receipt SMH/RC/2026/09931",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/payment_receipt.pdf",
+              "issuedOn": "2026-10-07"
+            },
+            {
+              "id": "SMH-IP-2026-10421-itemised_final_bill_provisional",
+              "type": "itemised_bill",
+              "title": "Itemised final bill (provisional print)",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/itemised_final_bill_provisional.pdf",
+              "issuedOn": "2026-10-07",
+              "signed": false
+            },
+            {
+              "id": "SMH-IP-2026-10421-discharge_prescription",
+              "type": "pharmacy_bill",
+              "title": "Discharge prescription",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/discharge_prescription.pdf",
+              "issuedOn": "2026-10-07"
+            },
+            {
+              "id": "SMH-IP-2026-10421-lab_reports",
+              "type": "investigation_report",
+              "title": "Laboratory reports (CBC, LFT, RFT)",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/lab_reports.pdf",
+              "issuedOn": "2026-10-05"
+            },
+            {
+              "id": "SMH-IP-2026-10421-histopathology_report",
+              "type": "investigation_report",
+              "title": "Histopathology report",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/histopathology_report.pdf",
+              "issuedOn": "2026-10-06"
+            },
+            {
+              "id": "SMH-IP-2026-10421-room_and_nursing_statement",
+              "type": "other",
+              "title": "Room and nursing charges statement",
+              "file": "SMH-UH-778213/SMH-IP-2026-10421/room_and_nursing_statement.pdf",
+              "issuedOn": "2026-10-07"
+            }
+          ]
+        },
+        {
+          "ip": "SMH/IP/2026/07140",
+          "claim": "CLM-DEMO-RH-006",
+          "admitted": "10-Jul-2026 18:05",
+          "discharged": "15-Jul-2026 11:00",
+          "ward": "Twin sharing, Ward 2A, Bed 4",
+          "consultant": "Dr. S. Iyer (Internal Medicine)",
+          "diagnosis": "Community-acquired pneumonia, right lower lobe",
+          "procedure": "Medical management (IV antibiotics, oxygen)",
+          "total": 112750,
+          "billNo": "SMH/FB/2026/03391",
+          "documents": [
+            {
+              "id": "SMH-IP-2026-07140-discharge_summary",
+              "type": "discharge_summary",
+              "title": "Discharge summary",
+              "file": "SMH-UH-778213/SMH-IP-2026-07140/discharge_summary.pdf",
+              "issuedOn": "2026-07-15"
+            },
+            {
+              "id": "SMH-IP-2026-07140-itemised_final_bill",
+              "type": "itemised_bill",
+              "title": "Itemised final bill",
+              "file": "SMH-UH-778213/SMH-IP-2026-07140/itemised_final_bill.pdf",
+              "issuedOn": "2026-07-15",
+              "signed": true
+            },
+            {
+              "id": "SMH-IP-2026-07140-chest_xray_report",
+              "type": "investigation_report",
+              "title": "Chest X-ray report",
+              "file": "SMH-UH-778213/SMH-IP-2026-07140/chest_xray_report.pdf",
+              "issuedOn": "2026-07-10"
+            },
+            {
+              "id": "SMH-IP-2026-07140-discharge_prescription",
+              "type": "pharmacy_bill",
+              "title": "Discharge prescription",
+              "file": "SMH-UH-778213/SMH-IP-2026-07140/discharge_prescription.pdf",
+              "issuedOn": "2026-07-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "uhid": "SMH-UH-778390",
+      "name": "Sunita Sharma",
+      "sex": "Female",
+      "dob": "1968-07-02",
+      "age": 58,
+      "bloodGroup": "O+",
+      "mobile": "+91 ******4821",
+      "address": "Flat 12B, Dwarka Sector 9 (fictional), New Delhi 110075",
+      "policyNo": "KHI-2026-448812",
+      "admissions": [
+        {
+          "ip": "SMH/IP/2026/06233",
+          "claim": "CLM-DEMO-RH-003",
+          "admitted": "18-Sep-2026 21:30",
+          "discharged": "21-Sep-2026 10:45",
+          "ward": "Twin sharing, Ward 3A, Bed 7",
+          "consultant": "Dr. S. Iyer (Internal Medicine)",
+          "diagnosis": "Acute gastroenteritis with moderate dehydration",
+          "procedure": "Medical management (IV fluids, antiemetics)",
+          "total": 62480,
+          "billNo": "SMH/FB/2026/04412",
+          "documents": [
+            {
+              "id": "SMH-IP-2026-06233-discharge_summary",
+              "type": "discharge_summary",
+              "title": "Discharge summary",
+              "file": "SMH-UH-778390/SMH-IP-2026-06233/discharge_summary.pdf",
+              "issuedOn": "2026-09-21"
+            },
+            {
+              "id": "SMH-IP-2026-06233-itemised_final_bill",
+              "type": "itemised_bill",
+              "title": "Itemised final bill",
+              "file": "SMH-UH-778390/SMH-IP-2026-06233/itemised_final_bill.pdf",
+              "issuedOn": "2026-09-21",
+              "signed": true
+            },
+            {
+              "id": "SMH-IP-2026-06233-payment_receipt",
+              "type": "payment_receipt",
+              "title": "Payment receipt",
+              "file": "SMH-UH-778390/SMH-IP-2026-06233/payment_receipt.pdf",
+              "issuedOn": "2026-09-21"
+            },
+            {
+              "id": "SMH-IP-2026-06233-discharge_prescription",
+              "type": "pharmacy_bill",
+              "title": "Discharge prescription",
+              "file": "SMH-UH-778390/SMH-IP-2026-06233/discharge_prescription.pdf",
+              "issuedOn": "2026-09-21"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "uhid": "SMH-UH-779104",
+      "name": "Aarav Sharma",
+      "sex": "Male",
+      "dob": "2017-01-22",
+      "age": 9,
+      "bloodGroup": "B+",
+      "mobile": "+91 ******4821",
+      "address": "Flat 12B, Dwarka Sector 9 (fictional), New Delhi 110075",
+      "policyNo": "KHI-2026-448812",
+      "admissions": [
+        {
+          "ip": "SMH/IP/2026/08812",
+          "claim": "CLM-DEMO-RH-005",
+          "admitted": "20-Aug-2026 23:15",
+          "discharged": "23-Aug-2026 12:00",
+          "ward": "Paediatric ward, Bed 3",
+          "consultant": "Dr. Ritu Kapoor (Paediatric Surgery)",
+          "diagnosis": "Acute appendicitis",
+          "procedure": "Laparoscopic appendectomy (21-Aug-2026)",
+          "total": 93069,
+          "billNo": "SMH/FB/2026/03820",
+          "documents": [
+            {
+              "id": "SMH-IP-2026-08812-discharge_summary",
+              "type": "discharge_summary",
+              "title": "Discharge summary",
+              "file": "SMH-UH-779104/SMH-IP-2026-08812/discharge_summary.pdf",
+              "issuedOn": "2026-08-23"
+            },
+            {
+              "id": "SMH-IP-2026-08812-itemised_final_bill",
+              "type": "itemised_bill",
+              "title": "Itemised final bill",
+              "file": "SMH-UH-779104/SMH-IP-2026-08812/itemised_final_bill.pdf",
+              "issuedOn": "2026-08-23",
+              "signed": true
+            },
+            {
+              "id": "SMH-IP-2026-08812-payment_receipt",
+              "type": "payment_receipt",
+              "title": "Payment receipt",
+              "file": "SMH-UH-779104/SMH-IP-2026-08812/payment_receipt.pdf",
+              "issuedOn": "2026-08-23"
+            },
+            {
+              "id": "SMH-IP-2026-08812-ward_prescription",
+              "type": "pharmacy_bill",
+              "title": "Ward prescription (medicines bought outside)",
+              "file": "SMH-UH-779104/SMH-IP-2026-08812/ward_prescription.pdf",
+              "issuedOn": "2026-08-21"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "requests": [],
+  "reissues": []
+}

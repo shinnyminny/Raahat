@@ -3,7 +3,7 @@
 // Every name, number and amount is fictional. Run: npm run fixtures
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { footer, inr, keyValues, letterhead as drawLetterhead, newDoc as createDoc, stampAndSign as drawStamp, table, watermark } from "./pdf-helpers.mjs";
 
 const outDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
@@ -28,7 +28,7 @@ const patient = {
   claimNo: "CLM-DEMO-RH-001",
 };
 
-const newDoc = (file, title) => createDoc(path.join(outDir, file), title);
+const newDoc = (file, title) => createDoc(path.isAbsolute(file) ? file : path.join(outDir, file), title);
 const letterhead = (doc, title) => drawLetterhead(doc, hospital, title);
 const stampAndSign = (doc, label) => drawStamp(doc, ["SUNRISE", "MULTISPECIALITY", "HOSPITAL", label], "P. Verma", "Authorised signatory, Billing");
 
@@ -96,10 +96,12 @@ const patientPairs = [
 
 // ---- documents --------------------------------------------------------------
 
-function itemisedBill() {
-  const doc = newDoc("itemised_final_bill.pdf", "Itemised Final Hospital Bill");
+// `signed: false` produces the hospital's provisional computer print: same figures, no seal or
+// signature. The hospital portal holds that print and issues a certified copy on request.
+export function itemisedBill(file = "itemised_final_bill.pdf", { signed = true } = {}) {
+  const doc = newDoc(file, signed ? "Itemised Final Hospital Bill" : "Itemised Final Hospital Bill (Provisional)");
   watermark(doc);
-  letterhead(doc, "FINAL BILL - ITEMISED (DETAILED BREAK-UP)");
+  letterhead(doc, signed ? "FINAL BILL - ITEMISED (DETAILED BREAK-UP)" : "FINAL BILL - ITEMISED (PROVISIONAL PRINT)");
   keyValues(doc, [["Bill No.", billNo], ["Bill date", billDate], ...patientPairs, ["Payer", "Self (reimbursement)"], ["Policy No.", patient.policyNo]]);
   for (const [cat, lines] of Object.entries(itemised)) {
     const rows = lines.map(([d, q, r]) => [d, q, inr(r), inr(q * r)]);
@@ -115,14 +117,19 @@ function itemisedBill() {
     ["Amount received (Receipt SMH/RC/2026/09931)", "", "", inr(grandTotal)],
     ["BALANCE DUE", "", "", inr(0)],
   ], { boldRows: [0, 2, 4] });
-  doc.font("Helvetica").fontSize(8).text("Certified that the above charges are as per the hospital tariff and the services were rendered to the patient during the admission.");
-  stampAndSign(doc, "BILLING DEPT.");
+  if (signed) {
+    doc.font("Helvetica").fontSize(8).text("Certified that the above charges are as per the hospital tariff and the services were rendered to the patient during the admission.");
+    stampAndSign(doc, "BILLING DEPT.");
+  } else {
+    doc.font("Helvetica-Bold").fontSize(9).fillColor("#a32121").text("Provisional computer print. Not valid for insurance claims without the signature of the billing officer and the hospital seal.", { width: 499 });
+    doc.fillColor("black");
+  }
   footer(doc);
   doc.end();
 }
 
-function billSummary() {
-  const doc = newDoc("bill_summary.pdf", "Hospital Bill Summary");
+export function billSummary(file = "bill_summary.pdf") {
+  const doc = newDoc(file, "Hospital Bill Summary");
   watermark(doc);
   letterhead(doc, "BILL SUMMARY");
   keyValues(doc, [["Bill No.", billNo], ["Bill date", billDate], ...patientPairs]);
@@ -138,8 +145,8 @@ function billSummary() {
   doc.end();
 }
 
-function paymentReceipt() {
-  const doc = newDoc("payment_receipt.pdf", "Payment Receipt");
+export function paymentReceipt(file = "payment_receipt.pdf") {
+  const doc = newDoc(file, "Payment Receipt");
   watermark(doc);
   letterhead(doc, "PAYMENT RECEIPT");
   keyValues(doc, [
@@ -157,8 +164,8 @@ function paymentReceipt() {
   doc.end();
 }
 
-function dischargeSummary() {
-  const doc = newDoc("discharge_summary.pdf", "Discharge Summary");
+export function dischargeSummary(file = "discharge_summary.pdf") {
+  const doc = newDoc(file, "Discharge Summary");
   watermark(doc);
   letterhead(doc, "DISCHARGE SUMMARY");
   keyValues(doc, patientPairs);
@@ -181,9 +188,13 @@ function dischargeSummary() {
   doc.end();
 }
 
-fs.mkdirSync(outDir, { recursive: true });
-itemisedBill();
-billSummary();
-paymentReceipt();
-dischargeSummary();
-console.log(`Wrote 4 fixtures to ${outDir} (total ${inr(grandTotal)})`);
+export { patient as claim001Patient, hospital as sunrise };
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  fs.mkdirSync(outDir, { recursive: true });
+  itemisedBill();
+  billSummary();
+  paymentReceipt();
+  dischargeSummary();
+  console.log(`Wrote 4 fixtures to ${outDir} (total ${inr(grandTotal)})`);
+}
