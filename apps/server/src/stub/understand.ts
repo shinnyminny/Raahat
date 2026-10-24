@@ -55,9 +55,9 @@ export function classifyByName(fileName: string): DocType {
   if (/itemi[sz]ed|break-?up/.test(n)) return "itemised_bill";
   if (/summary/.test(n) && /bill/.test(n)) return "bill_summary";
   if (/receipt/.test(n)) return "payment_receipt";
+  if (/pharmacy|chemist|prescription/.test(n)) return "pharmacy_bill";
   if (/discharge/.test(n)) return "discharge_summary";
   if (/lab|report|mri|x-?ray|scan|usg|ct_/.test(n)) return "investigation_report";
-  if (/pharmacy|chemist|prescription/.test(n)) return "pharmacy_bill";
   if (/ot_notes|operation|clinical|case_sheet/.test(n)) return "clinical_notes";
   if (/cheque|passbook/.test(n)) return "cancelled_cheque";
   return "other";

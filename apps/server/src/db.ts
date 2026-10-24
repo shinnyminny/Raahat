@@ -82,6 +82,15 @@ for (const sql of [
   "ALTER TABLE cases ADD COLUMN ack_evidence TEXT",       // JSON: screenshot file, files listed on the ack page
   "ALTER TABLE cases ADD COLUMN insurer_remark TEXT",     // reviewer's remark on the query, verbatim
   "ALTER TABLE cases ADD COLUMN rejected_document_ids TEXT", // JSON string[]: sent, then the insurer reopened the query
+  "ALTER TABLE cases ADD COLUMN insurer_id TEXT",         // catalog id, e.g. kavach
+  "ALTER TABLE cases ADD COLUMN hospital_id TEXT",        // catalog id, e.g. sunrise
+  "ALTER TABLE cases ADD COLUMN requirements TEXT",       // JSON Requirement[]: what the insurer lists for the claim, verbatim
+  "ALTER TABLE cases ADD COLUMN guidelines TEXT",         // JSON { items: string[], readAt, runId }: the insurer's guidelines, verbatim
+  "ALTER TABLE cases ADD COLUMN patient TEXT",            // JSON: claim facts from the insurer, profile and admission from the hospital
+  "ALTER TABLE cases ADD COLUMN not_held TEXT",           // JSON string[]: requirement ids the caregiver doesn't have
+  "ALTER TABLE cases ADD COLUMN rejections TEXT",         // JSON { [documentId]: remark }: files the insurer rejected, its words
+  "ALTER TABLE cases ADD COLUMN accepted_document_ids TEXT", // JSON string[]: files the insurer accepted
+  "ALTER TABLE documents ADD COLUMN source TEXT",         // JSON: where a file came from when Raahat fetched it
 ]) {
   try {
     db.exec(sql);

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Classification } from "./ai/classifyDocument.js";
-import { matchDocuments, type MatchableDoc } from "./match.js";
+import { matchDocuments, matchRequirements, type MatchableDoc, type Requirement } from "./match.js";
 import { canTransition, CaseState as S, insurerValue, reviewerRemark, stateFromInsurerQueryStatus } from "./state.js";
 import { classifyByName, understandQuery, type DocType } from "./stub/understand.js";
+import { docTypeForRequirement } from "./tinyfish/tasks.js";
 
 test("submission is only reachable from an approved response", () => {
   assert.equal(canTransition(S.DOCS_MATCHED, S.SUBMITTING), false);
@@ -81,4 +82,57 @@ test("every document gets a verdict with a reason", () => {
   assert.equal(r.verdicts.length, 2);
   assert.match(r.verdicts[0].reason, /bill summary/);
   assert.equal(r.verdicts[1].satisfies, true);
+});
+
+const claimReqs: Requirement[] = [
+  { id: "r1", type: "discharge_summary", document: "Discharge summary", text: "Discharge summary with the final diagnosis." },
+  { id: "r2", type: "itemised_bill", document: "Itemised final bill", text: "Itemised final bill, signed and stamped.", signed: true },
+  { id: "r3", type: "payment_receipt", document: "Payment receipt", text: "Final payment receipt." },
+];
+
+test("each document is sorted into needed or not needed, and missing requirements are named", () => {
+  const docs = [gemini("ds", "discharge_summary"), gemini("rx", "pharmacy_bill"), gemini("bs", "bill_summary"), gemini("pr", "payment_receipt")];
+  const r = matchRequirements(claimReqs, docs);
+  assert.equal(r.satisfied, false);
+  assert.deepEqual(r.requirements.map((q) => q.status), ["ready", "missing", "ready"]);
+  const v = Object.fromEntries(r.documents.map((d) => [d.id, d]));
+  assert.equal(v.ds.needed, true);
+  assert.equal(v.rx.needed, false);
+  assert.match(v.rx.reason, /hasn't asked for a pharmacy bill/);
+  assert.equal(v.bs.needed, false);
+  assert.match(r.reason, /Itemised final bill/);
+});
+
+test("all requirements met sends one copy of each, and warns on a missing stamp without blocking", () => {
+  const docs = [gemini("ds", "discharge_summary"), gemini("ib", "itemised_bill", { hasStampOrSignature: false }), gemini("pr", "payment_receipt")];
+  const r = matchRequirements(claimReqs, docs);
+  assert.equal(r.satisfied, true);
+  assert.deepEqual(r.matchingDocumentIds, ["ds", "ib", "pr"]);
+  assert.match(r.requirements[1].warning ?? "", /stamp or signature/);
+  const dup = matchRequirements(claimReqs, [...docs.map((d) => ({ ...d, sha256: d.id })), { ...gemini("ds2", "discharge_summary"), sha256: "ds" }]);
+  assert.equal(dup.matchingDocumentIds.includes("ds2"), false);
+});
+
+test("a rejected copy shows the insurer's remark; accepted ones aren't sent again; a corrected copy clears it", () => {
+  const docs = [gemini("ds", "discharge_summary"), gemini("ib", "itemised_bill"), gemini("pr", "payment_receipt")];
+  const ctx = { rejected: new Map([["ib", "Not signed and stamped by the hospital."]]), accepted: new Set(["ds", "pr"]) };
+  const r = matchRequirements(claimReqs, docs, ctx);
+  assert.equal(r.satisfied, false);
+  assert.equal(r.requirements[1].status, "rejected");
+  assert.equal(r.requirements[1].insurerRemark, "Not signed and stamped by the hospital.");
+  assert.deepEqual(r.requirements.map((q) => q.status), ["accepted", "rejected", "accepted"]);
+  const fixed = matchRequirements(claimReqs, [...docs, gemini("ib2", "itemised_bill")], ctx);
+  assert.equal(fixed.satisfied, true);
+  assert.deepEqual(fixed.matchingDocumentIds, ["ib2"]);
+});
+
+test("the insurer's document names map to Raahat's types", () => {
+  assert.equal(docTypeForRequirement("Itemised final bill"), "itemised_bill");
+  assert.equal(docTypeForRequirement("Cancelled cheque / passbook"), "cancelled_cheque");
+  assert.equal(docTypeForRequirement("Something else", "Operation theatre notes signed by the surgeon"), "clinical_notes");
+});
+
+test("a discharge prescription is not taken for a discharge summary by its file name", () => {
+  assert.equal(classifyByName("discharge_prescription.pdf"), "pharmacy_bill");
+  assert.equal(classifyByName("discharge_summary.pdf"), "discharge_summary");
 });

@@ -16,6 +16,17 @@ export class HandoffRequired extends Error {
   }
 }
 
+// Which sandbox website an agent signs in to. Both accept the same signed link.
+export type Site = "insurer" | "hospital";
+
+export function hospitalConfig() {
+  const url = process.env.HOSPITAL_URL?.replace(/\/$/, "");
+  const login = process.env.HOSPITAL_LOGIN;
+  const password = process.env.HOSPITAL_PASSWORD;
+  if (!url || !login || !password) throw new Error("HOSPITAL_URL, HOSPITAL_LOGIN and HOSPITAL_PASSWORD must be set");
+  return { url, login, password };
+}
+
 export function portalConfig() {
   const url = process.env.PORTAL_URL?.replace(/\/$/, "");
   const policyNo = process.env.PORTAL_POLICY_NO;
@@ -56,11 +67,11 @@ export async function gotoSignedIn(page: Page, path: string) {
 // A sandbox-portal link that signs the agent in and lands on `next`, valid for a few minutes.
 // TinyFish's saved browser profiles kept the portal cookie but agent runs still started logged
 // out, so agents get this link instead (see /auth/agent in the mock portal).
-export function agentSignInUrl(next: string): string {
+export function agentSignInUrl(next: string, site: Site = "insurer"): string {
   const secret = process.env.AGENT_LOGIN_SECRET;
   if (!secret) throw new Error("AGENT_LOGIN_SECRET must be set to let the agent sign in to the portal");
   const exp = Date.now() + AGENT_LINK_TTL_MS;
   const sig = crypto.createHmac("sha256", secret).update(`agent-login:${exp}`).digest("hex");
   const params = new URLSearchParams({ exp: String(exp), sig, next });
-  return `${portalConfig().url}/auth/agent?${params}`;
+  return `${site === "hospital" ? hospitalConfig().url : portalConfig().url}/auth/agent?${params}`;
 }

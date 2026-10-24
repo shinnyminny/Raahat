@@ -23,6 +23,14 @@ export interface CaseRow {
   ack_evidence: string | null;     // JSON SubmitResult
   insurer_remark: string | null;
   rejected_document_ids: string | null; // JSON string[]
+  insurer_id: string | null;
+  hospital_id: string | null;
+  requirements: string | null;     // JSON Requirement[]
+  guidelines: string | null;       // JSON { items, readAt, runId }
+  patient: string | null;          // JSON CasePatient
+  not_held: string | null;         // JSON string[]
+  rejections: string | null;       // JSON { [documentId]: remark }
+  accepted_document_ids: string | null; // JSON string[]
   created_at: string;
   updated_at: string;
 }
@@ -37,6 +45,7 @@ export interface DocumentRow {
   sha256: string;
   doc_type: string | null;
   classification: string | null; // JSON Classification
+  source?: string | null;         // JSON DocumentSource
   created_at: string;
 }
 
@@ -50,18 +59,31 @@ export function logEvent(caseId: string, type: string, detail: unknown = null, f
 
 // `source` records where the query text came from: pasted by the caregiver, or read from
 // the insurer portal by a TinyFish run (with its run id).
-export function createCase(
-  claimId: string,
-  queryText: string,
-  portalQueryId: string | null = null,
-  source: { kind: "pasted" } | { kind: "tinyfish"; runId: string } = { kind: "pasted" }
-): CaseRow {
+export interface NewCase {
+  claimId: string;
+  queryText: string;
+  portalQueryId?: string | null;
+  source?: { kind: "pasted" } | { kind: "tinyfish"; runId: string };
+  insurerId?: string | null;
+  hospitalId?: string | null;
+  requirements?: unknown[] | null;
+  guidelines?: unknown | null;
+  patient?: unknown | null;
+}
+
+export function createCase(n: NewCase): CaseRow {
   const id = `case_${crypto.randomUUID().slice(0, 8)}`;
   const t = now();
+  const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
   db.prepare(
-    "INSERT INTO cases (id, claim_id, query_text, state, portal_query_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-  ).run(id, claimId, queryText, CaseState.QUERY_RECEIVED, portalQueryId, t, t);
-  logEvent(id, "case_created", { claimId, portalQueryId, querySource: source }, undefined, CaseState.QUERY_RECEIVED);
+    `INSERT INTO cases (id, claim_id, query_text, state, portal_query_id, insurer_id, hospital_id, requirements, guidelines, patient, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, n.claimId, n.queryText, CaseState.QUERY_RECEIVED, n.portalQueryId ?? null, n.insurerId ?? null, n.hospitalId ?? null,
+    json(n.requirements), json(n.guidelines), json(n.patient), t, t);
+  logEvent(id, "case_created", {
+    claimId: n.claimId, portalQueryId: n.portalQueryId ?? null, insurerId: n.insurerId ?? null, hospitalId: n.hospitalId ?? null,
+    querySource: n.source ?? { kind: "pasted" }, requirements: n.requirements?.length ?? 0,
+  }, undefined, CaseState.QUERY_RECEIVED);
   return getCase(id)!;
 }
 
@@ -94,9 +116,9 @@ export function updateFields(id: string, fields: Partial<CaseRow>) {
 export function addDocument(doc: Omit<DocumentRow, "id" | "created_at">): DocumentRow {
   const id = `doc_${crypto.randomUUID().slice(0, 8)}`;
   db.prepare(
-    `INSERT INTO documents (id, case_id, original_name, stored_as, mime_type, size, sha256, doc_type, classification, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, doc.case_id, doc.original_name, doc.stored_as, doc.mime_type, doc.size, doc.sha256, doc.doc_type, doc.classification, now());
+    `INSERT INTO documents (id, case_id, original_name, stored_as, mime_type, size, sha256, doc_type, classification, source, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(id, doc.case_id, doc.original_name, doc.stored_as, doc.mime_type, doc.size, doc.sha256, doc.doc_type, doc.classification, doc.source ?? null, now());
   const c = doc.classification ? JSON.parse(doc.classification) : null;
   logEvent(doc.case_id, "document_added", {
     id,
@@ -104,6 +126,7 @@ export function addDocument(doc: Omit<DocumentRow, "id" | "created_at">): Docume
     sha256: doc.sha256,
     docType: doc.doc_type,
     classifiedBy: c?.model ?? c?.source ?? null,
+    from: doc.source ? JSON.parse(doc.source) : null,
   });
   return getDocument(id)!;
 }

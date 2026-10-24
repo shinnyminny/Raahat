@@ -96,7 +96,7 @@ app.get("/documents/:id", requireLogin, h(async (req, res) => {
   const doc = state.patients.flatMap((p) => p.admissions).flatMap((a) => a.documents).find((d) => d.id === req.params.id);
   const bytes = doc && (await readDocument(doc));
   if (!bytes) return res.status(404).send("Document not found");
-  res.type("application/pdf").setHeader("Content-Disposition", `inline; filename="${path.basename(doc.file || doc.id + ".pdf")}"`).send(bytes);
+  res.type("application/pdf").setHeader("Content-Disposition", `inline; filename="${doc.fileName || path.basename(doc.file || doc.id + ".pdf")}"`).send(bytes);
 }));
 
 // Records-desk request. Fulfilled at once in the sandbox.
@@ -124,6 +124,7 @@ app.post("/patients/:uhid/admissions/:ip/request", requireLogin, h(async (req, r
       const copy = {
         id: `${doc.id}-certified-${no.slice(-5)}`, type: doc.type, title: `${doc.title.replace(/ \(provisional print\)$/i, "")} (certified copy)`,
         storedAs, issuedOn: today(), signed: true, certified: true, reissueOf: doc.id,
+        fileName: `${path.basename(doc.signedFile || doc.file || doc.id, ".pdf").replace(/_(provisional|signed)$/, "")}_certified_copy.pdf`,
       };
       doc.supersededBy = copy.id;
       admission.documents.push(copy);

@@ -1,4 +1,4 @@
-// REST API for the caregiver UI. AI and TinyFish steps are stubbed or manual for now.
+// REST API for the caregiver UI.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,18 +9,20 @@ import {
   addDocument, createCase, getCase, getDocument, listCases, listDocuments, listEvents,
   logEvent, transition, updateFields, type CaseRow, type DocumentRow,
 } from "./cases.js";
-import { CaseState, insurerValue, reviewerRemark, stateFromInsurerQueryStatus } from "./state.js";
+import { canTransition, CaseState, insurerValue, reviewerRemark, stateFromInsurerQueryStatus } from "./state.js";
 import { classifyDocument } from "./ai/classifyDocument.js";
 import { draftHospitalRequest, draftResponse } from "./ai/drafts.js";
 import { interpretQuery } from "./ai/interpretQuery.js";
 import { kvGet, kvSet } from "./db.js";
-import { matchDocuments } from "./match.js";
+import { findHospital, findInsurer, hospitals, insurers } from "./catalog.js";
+import { DOC_NAMES, matchRequirements, type Requirement, type RequirementsMatch } from "./match.js";
 import { tinyfishEnabled } from "./tinyfish/client.js";
+import { fetchHospitalDocuments, type FetchItem } from "./tinyfish/hospital.js";
 import { getRun, latestRun, presentRun, runAgent, startJob } from "./tinyfish/runs.js";
 import { submitResponse } from "./tinyfish/submit.js";
 import {
-  checkStatusTask, guidanceTask, readQueryTask,
-  type InsurerGuidance, type PortalQuery, type PortalStatus,
+  checkStatusTask, docTypeForRequirement, guidanceTask, readPatientTask, readQueryTask, readRequirementsTask,
+  type HospitalPatient, type InsurerGuidance, type PortalQuery, type PortalRequirements, type PortalStatus,
 } from "./tinyfish/tasks.js";
 import type { Understanding } from "./stub/understand.js";
 
@@ -57,10 +59,54 @@ function present(c: CaseRow) {
     approved_documents: parse(c.approved_documents),
     hospital_request: parse(c.hospital_request),
     ack_evidence: parse(c.ack_evidence),
+    requirements: parse(c.requirements),
+    guidelines: parse(c.guidelines),
+    patient: parse(c.patient),
+    not_held: parse(c.not_held) ?? [],
+    rejections: parse(c.rejections) ?? {},
+    accepted_document_ids: parse(c.accepted_document_ids) ?? [],
+    insurer: findInsurer(c.insurer_id),
+    hospital: findHospital(c.hospital_id),
   };
 }
 
-const presentDoc = (d: DocumentRow) => ({ ...d, classification: parse(d.classification) });
+const presentDoc = (d: DocumentRow) => ({ ...d, classification: parse(d.classification), source: parse(d.source ?? null) });
+
+// What the case is matched against: the insurer's list when Raahat read it, otherwise the one
+// document the query asks for.
+function caseRequirements(c: CaseRow): Requirement[] {
+  const listed = parse(c.requirements) as Requirement[] | null;
+  if (listed?.length) return listed;
+  const u = parse(c.understanding) as Understanding | null;
+  if (!u) return [];
+  return [{ id: "r1", type: u.requiredDocType, document: DOC_NAMES[u.requiredDocType], text: c.query_text, hospitalIssued: u.mustBeHospitalIssued }];
+}
+
+function runMatch(c: CaseRow): RequirementsMatch {
+  const rejected = new Map<string, string | null>(Object.entries((parse(c.rejections) ?? {}) as Record<string, string | null>));
+  // Files rejected before per-file decisions existed carry the query's remark.
+  for (const id of (parse(c.rejected_document_ids) ?? []) as string[]) if (!rejected.has(id)) rejected.set(id, c.insurer_remark);
+  return matchRequirements(caseRequirements(c), listDocuments(c.id).map(presentDoc), {
+    rejected,
+    accepted: new Set(parse(c.accepted_document_ids) ?? []),
+    notHeld: new Set(parse(c.not_held) ?? []),
+  });
+}
+
+// Re-runs matching after Raahat added documents itself, if the case is at a matching step.
+function rematch(caseId: string) {
+  const c = getCase(caseId);
+  if (!c?.understanding) return;
+  const result = runMatch(c);
+  const to = result.satisfied ? CaseState.DOCS_MATCHED : CaseState.HOSPITAL_REQUEST_NEEDED;
+  if (canTransition(c.state, to)) transition(c.id, to, { match_result: JSON.stringify(result) }, { reason: result.reason, by: "hospital_fetch" });
+}
+
+function saveUpload(bytes: Buffer) {
+  const storedAs = crypto.randomUUID();
+  fs.writeFileSync(path.join(uploadsDir, storedAs), bytes);
+  return storedAs;
+}
 
 // Wraps sync/async handlers so thrown errors reach the error middleware.
 const h = (fn: (req: Request, res: Response) => unknown) => (req: Request, res: Response, next: NextFunction) => {
@@ -75,17 +121,138 @@ export const api = Router();
 
 api.get("/cases", h((_req, res) => res.json(listCases().map(present))));
 
+api.get("/catalog", h((_req, res) => res.json({ insurers: insurers(), hospitals: hospitals() })));
+
+// Creates a case. With `fetchRunId` from a completed requirements read, the query, the required
+// documents and the guidelines come from what TinyFish read on the insurer's site, never from
+// the request body; otherwise the caregiver pastes the query.
 api.post("/cases", h((req, res) => {
-  const { claimId, queryText, portalQueryId, fetchRunId } = req.body ?? {};
-  if (!claimId?.trim() || !queryText?.trim()) throw new HttpError(400, "claimId and queryText are required");
-  const source = fetchRunId ? { kind: "tinyfish" as const, runId: String(fetchRunId) } : { kind: "pasted" as const };
-  res.status(201).json(present(createCase(claimId.trim(), queryText.trim(), portalQueryId?.trim() || null, source)));
+  const { claimId, queryText, portalQueryId, fetchRunId, insurerId, hospitalId } = req.body ?? {};
+  if (!claimId?.trim()) throw new HttpError(400, "claimId is required");
+  const insurer = findInsurer(insurerId), hospital = findHospital(hospitalId);
+  if (insurerId && !insurer) throw new HttpError(400, "Unknown insurer");
+  if (hospitalId && !hospital) throw new HttpError(400, "Unknown hospital");
+
+  const run = fetchRunId ? getRun(String(fetchRunId)) : undefined;
+  if (fetchRunId && (!run || run.status !== "COMPLETED")) throw new HttpError(409, "That TinyFish read hasn't finished");
+  if (run?.kind === "read_requirements") {
+    const r = JSON.parse(run.result!) as PortalRequirements;
+    if (r.claimNumber.trim().toUpperCase() !== claimId.trim().toUpperCase()) throw new HttpError(409, "That read was for a different claim");
+    const requirements: Requirement[] = r.requirements.map((q, i) => ({
+      id: `r${i + 1}`,
+      type: docTypeForRequirement(q.document, q.details),
+      document: q.document.trim(),
+      text: q.details.trim(),
+      signed: /sign|stamp|seal|certif|attest/i.test(q.details),
+    }));
+    const c = createCase({
+      claimId: r.claimNumber.trim(), queryText: r.queryText.trim(), portalQueryId: r.queryId.trim() || null,
+      source: { kind: "tinyfish", runId: run.id }, insurerId: insurer?.id ?? null, hospitalId: hospital?.id ?? null,
+      requirements,
+      guidelines: { items: r.guidelines.map((g) => g.trim()).filter(Boolean), readAt: run.updated_at, runId: run.id },
+      patient: { fromInsurer: { name: r.patientName, hospital: r.hospitalName, admittedOn: r.admittedOn, dischargedOn: r.dischargedOn }, hospital: null },
+    });
+    if (hospital?.live && tinyfishEnabled()) startPatientRead(c);
+    return res.status(201).json(present(getCase(c.id)!));
+  }
+  if (!queryText?.trim()) throw new HttpError(400, "queryText is required");
+  const source = run ? { kind: "tinyfish" as const, runId: run.id } : { kind: "pasted" as const };
+  res.status(201).json(present(createCase({
+    claimId: claimId.trim(), queryText: queryText.trim(), portalQueryId: portalQueryId?.trim() || null, source,
+    insurerId: insurer?.id ?? null, hospitalId: hospital?.id ?? null,
+  })));
+}));
+
+// Reads the patient's profile and the claim's admission from the hospital's records website.
+function startPatientRead(c: CaseRow) {
+  const facts = (parse(c.patient) as { fromInsurer?: { name: string; admittedOn: string | null; dischargedOn: string | null } } | null)?.fromInsurer;
+  if (!facts?.name) throw new HttpError(409, "Raahat doesn't know the patient's name for this claim yet");
+  const task = readPatientTask(facts.name, facts.admittedOn, facts.dischargedOn);
+  return startJob("read_patient", c.id, (id, progress) => runAgent<HospitalPatient>(id, task, progress, "hospital"), {
+    onDone: (p) => {
+      const cur = getCase(c.id)!;
+      const patient = { ...(parse(cur.patient) ?? {}), hospital: p.found ? p : null, notFound: !p.found, readAt: new Date().toISOString() };
+      updateFields(c.id, { patient: JSON.stringify(patient) });
+      logEvent(c.id, "patient_read", { found: p.found, uhid: p.uhid, ipNumber: p.admission?.ipNumber ?? null, documents: p.documents?.length ?? 0 });
+    },
+  });
+}
+
+api.post("/cases/:id/read-patient", h((req, res) => {
+  const c = loadCase(req.params.id);
+  if (!findHospital(c.hospital_id)?.live) throw new HttpError(409, "This hospital has no records website Raahat can read");
+  if (!tinyfishEnabled()) throw new HttpError(503, "TinyFish is not configured");
+  const running = latestRun(c.id, "read_patient");
+  if (running?.status === "RUNNING") return res.status(202).json({ runId: running.id });
+  res.status(202).json({ runId: startPatientRead(c) });
+}));
+
+// The caregiver says they don't have a required document (or takes that back).
+api.post("/cases/:id/requirements/:reqId/not-held", h((req, res) => {
+  const c = loadCase(req.params.id);
+  if (!caseRequirements(c).some((r) => r.id === req.params.reqId)) throw new HttpError(404, "Requirement not found");
+  const set = new Set<string>(parse(c.not_held) ?? []);
+  if (req.body?.notHeld === false) set.delete(req.params.reqId);
+  else set.add(req.params.reqId);
+  updateFields(c.id, { not_held: JSON.stringify([...set]) });
+  logEvent(c.id, "not_held_changed", { requirementId: req.params.reqId, notHeld: set.has(req.params.reqId) });
+  res.json(present(getCase(c.id)!));
+}));
+
+// Gets the missing or rejected documents from the hospital's records website: downloads what it
+// holds and, for what it doesn't or what the insurer rejected, asks the records desk, quoting
+// the insurer. Each file is fingerprinted and classified like an upload, then matching re-runs.
+api.post("/cases/:id/fetch-hospital", h((req, res) => {
+  const c = loadCase(req.params.id);
+  const hospital = findHospital(c.hospital_id);
+  if (!hospital?.live) throw new HttpError(409, "This hospital has no records website Raahat can use. Send the hospital the drafted request instead.");
+  if (!tinyfishEnabled()) throw new HttpError(503, "TinyFish is not configured");
+  const running = latestRun(c.id, "fetch_hospital");
+  if (running?.status === "RUNNING") return res.status(202).json({ runId: running.id });
+  const p = (parse(c.patient) as { hospital?: HospitalPatient | null } | null)?.hospital;
+  if (!p?.uhid || !p.admission?.ipNumber) throw new HttpError(409, "Read the patient's hospital record first");
+
+  const match = runMatch(c);
+  const notHeld = new Set<string>(parse(c.not_held) ?? []);
+  const wanted = req.body?.requirementIds as string[] | undefined;
+  const items: FetchItem[] = match.requirements
+    .filter((r) => r.status === "missing" || r.status === "rejected")
+    .filter((r) => (wanted ? wanted.includes(r.id) : r.status === "rejected" || notHeld.has(r.id)))
+    .map((r) => ({ type: r.type, label: r.document, requirement: r.text, rejectedRemark: r.status === "rejected" ? r.insurerRemark ?? "Rejected by the insurer." : null }));
+  if (!items.length) throw new HttpError(400, "Nothing to fetch. Mark the documents you don't have first.");
+
+  const { uhid } = p, ip = p.admission.ipNumber;
+  logEvent(c.id, "hospital_fetch_started", { hospital: hospital.name, uhid, ip, items: items.map((i) => ({ type: i.type, rejectedRemark: i.rejectedRemark })) });
+  const runId = startJob(
+    "fetch_hospital",
+    c.id,
+    (_id, progress) =>
+      fetchHospitalDocuments({ claimId: c.claim_id, uhid, ip, items }, progress, async (f) => {
+        const storedAs = saveUpload(f.bytes);
+        const classification = await classifyDocument(path.join(uploadsDir, storedAs), "application/pdf", f.fileName);
+        return addDocument({
+          case_id: c.id, original_name: f.fileName, stored_as: storedAs, mime_type: "application/pdf", size: f.bytes.length,
+          sha256: sha256File(storedAs), doc_type: classification.docType, classification: JSON.stringify(classification),
+          source: JSON.stringify({
+            kind: "hospital", hospital: hospital.name, portal: hospital.portalName, hospitalDocId: f.hospitalDocId,
+            title: f.title, certified: f.certified, requestNo: f.requestNo, fetchedAt: new Date().toISOString(),
+          }),
+        }).id;
+      }),
+    {
+      onDone: (outcomes) => {
+        logEvent(c.id, "hospital_fetch_done", { outcomes });
+        rematch(c.id);
+      },
+    }
+  );
+  res.status(202).json({ runId });
 }));
 
 api.get("/cases/:id", h((req, res) => {
   const c = loadCase(req.params.id);
   const runs = Object.fromEntries(
-    (["submit", "check_status"] as const).map((k) => {
+    (["submit", "check_status", "read_patient", "fetch_hospital"] as const).map((k) => {
       const r = latestRun(c.id, k);
       return [k, r ? presentRun(r) : null];
     })
@@ -130,12 +297,8 @@ api.post("/cases/:id/understand", h(async (req, res) => {
 
 api.post("/cases/:id/match", h((req, res) => {
   const c = loadCase(req.params.id);
-  const understanding = parse(c.understanding) as Understanding | null;
-  if (!understanding) throw new HttpError(409, "Understand the query before matching documents");
-  const result = matchDocuments(understanding, listDocuments(c.id).map(presentDoc), {
-    rejectedIds: new Set(parse(c.rejected_document_ids) ?? []),
-    insurerRemark: c.insurer_remark,
-  });
+  if (!c.understanding) throw new HttpError(409, "Understand the query before matching documents");
+  const result = runMatch(c);
   const to = result.satisfied ? CaseState.DOCS_MATCHED : CaseState.HOSPITAL_REQUEST_NEEDED;
   res.json(present(transition(c.id, to, { match_result: JSON.stringify(result) }, result)));
 }));
@@ -244,7 +407,10 @@ api.post("/cases/:id/submit", h((req, res) => {
 // Records what the insurer's site shows, verbatim. Only explicit query wording moves the case.
 function applyInsurerStatus(
   caseId: string,
-  s: { queryStatus: string; reviewerRemark?: string | null; claimDecision?: string | null; paymentStatus?: string | null },
+  s: {
+    queryStatus: string; reviewerRemark?: string | null; claimDecision?: string | null; paymentStatus?: string | null;
+    rejectedDocuments?: { fileName: string; remark: string }[];
+  },
   source: string
 ) {
   const c = loadCase(caseId);
@@ -258,20 +424,43 @@ function applyInsurerStatus(
   logEvent(c.id, "insurer_status_observed", { ...observed, source });
   const next = stateFromInsurerQueryStatus(s.queryStatus);
   if (next === CaseState.QUERY_REOPENED && c.state === CaseState.RESPONSE_UPLOADED) {
-    // What was sent didn't satisfy the insurer, so it must not count as the answer again.
-    const sent = ((parse(c.approved_documents) ?? []) as { id: string }[]).map((d) => d.id);
-    const rejected = new Set<string>([...(parse(c.rejected_document_ids) ?? []), ...sent]);
-    observed.rejected_document_ids = JSON.stringify([...rejected]);
+    // What the insurer rejected must not count as the answer again. With per-file decisions only
+    // the named files are rejected (with the insurer's remark) and the rest count as accepted;
+    // without them, everything sent is treated as rejected.
+    const sent = (parse(c.approved_documents) ?? []) as { id: string; name: string }[];
+    const named = (s.rejectedDocuments ?? []).filter((r) => r.fileName?.trim());
+    const rejections = { ...(parse(c.rejections) ?? {}) } as Record<string, string | null>;
+    const accepted = new Set<string>(parse(c.accepted_document_ids) ?? []);
+    const rejectedIds = new Set<string>(parse(c.rejected_document_ids) ?? []);
+    for (const d of sent) {
+      const hit = named.find((r) => r.fileName.trim() === d.name || d.name.includes(r.fileName.trim()));
+      if (hit || !named.length) {
+        rejections[d.id] = insurerValue(hit?.remark) ?? observed.insurer_remark ?? null;
+        rejectedIds.add(d.id);
+      } else accepted.add(d.id);
+    }
+    observed.rejections = JSON.stringify(rejections);
+    observed.rejected_document_ids = JSON.stringify([...rejectedIds]);
+    observed.accepted_document_ids = JSON.stringify([...accepted]);
   }
-  if (next && c.state === CaseState.RESPONSE_UPLOADED) return transition(c.id, next, observed, { queryStatus: s.queryStatus, source });
+  if (next === CaseState.QUERY_CLEARED && c.state === CaseState.RESPONSE_UPLOADED) {
+    const sent = ((parse(c.approved_documents) ?? []) as { id: string }[]).map((d) => d.id);
+    observed.accepted_document_ids = JSON.stringify([...new Set([...(parse(c.accepted_document_ids) ?? []), ...sent])]);
+  }
+  if (next && c.state === CaseState.RESPONSE_UPLOADED) {
+    return transition(c.id, next, observed, { queryStatus: s.queryStatus, source, rejectedDocuments: s.rejectedDocuments ?? [] });
+  }
   updateFields(c.id, observed);
   return getCase(c.id)!;
 }
 
 api.post("/cases/:id/insurer-status", h((req, res) => {
-  const { queryStatus, reviewerRemark, claimDecision, paymentStatus } = req.body ?? {};
+  const { queryStatus, reviewerRemark, claimDecision, paymentStatus, rejectedDocuments } = req.body ?? {};
   if (!queryStatus?.trim()) throw new HttpError(400, "queryStatus is required");
-  res.json(present(applyInsurerStatus(loadCase(req.params.id).id, { queryStatus, reviewerRemark, claimDecision, paymentStatus }, "manual")));
+  const rejected = Array.isArray(rejectedDocuments)
+    ? rejectedDocuments.map((r) => ({ fileName: String(r?.fileName ?? ""), remark: String(r?.remark ?? "") }))
+    : [];
+  res.json(present(applyInsurerStatus(loadCase(req.params.id).id, { queryStatus, reviewerRemark, claimDecision, paymentStatus, rejectedDocuments: rejected }, "manual")));
 }));
 
 // Asks TinyFish to read the claim's current status on the insurer portal.
@@ -301,9 +490,24 @@ api.post("/portal/fetch-query", h((req, res) => {
   res.status(202).json({ runId });
 }));
 
+// Reads everything the insurer requires for a claim (query, required documents, guidelines)
+// from the insurer portal, before a case exists.
+api.post("/portal/read-requirements", h((req, res) => {
+  const claimId = String(req.body?.claimId ?? "").trim();
+  if (!claimId) throw new HttpError(400, "claimId is required");
+  if (!findInsurer(req.body?.insurerId ?? "kavach")?.live) throw new HttpError(409, "Raahat can't read this insurer's website. Paste the query instead.");
+  if (!tinyfishEnabled()) throw new HttpError(503, "TinyFish is not configured");
+  const task = readRequirementsTask(claimId);
+  const runId = startJob("read_requirements", null, (id, progress) => runAgent<PortalRequirements>(id, task, progress, true));
+  res.status(202).json({ runId });
+}));
+
 // Where the caregiver goes to do a step themselves (handoff).
 api.get("/config", h((_req, res) => {
-  res.json({ portalUrl: process.env.PORTAL_URL?.replace(/\/$/, "") ?? null });
+  res.json({
+    portalUrl: process.env.PORTAL_URL?.replace(/\/$/, "") ?? null,
+    hospitalUrl: process.env.HOSPITAL_URL?.replace(/\/$/, "") ?? null,
+  });
 }));
 
 api.get("/runs/:id", h((req, res) => {
