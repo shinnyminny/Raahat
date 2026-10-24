@@ -2,10 +2,12 @@
 // an output schema; the response submission is scripted with Playwright (see submit.ts).
 import { portalConfig } from "./portal.js";
 
-const loginRequired = {
-  type: "boolean",
-  description: "true if you were shown a login page instead of the logged-in portal",
-};
+// TinyFish output schemas are a JSON Schema subset without "description", so field
+// meanings go in the goal text instead.
+const loginRequired = { type: "boolean" };
+const loginNote =
+  " Never click \"Log out\". Never type, guess or try any username, policy number or password. If you see a login page instead of the logged-in portal, " +
+  'immediately set "loginRequired" to true and stop.';
 
 export interface PortalQuery {
   loginRequired?: boolean;
@@ -20,12 +22,12 @@ export interface PortalQuery {
 
 export function readQueryTask(claimId: string) {
   return {
-    url: `${portalConfig().url}/dashboard`,
+    url: `${portalConfig().url}/claims/${encodeURIComponent(claimId)}`,
     goal:
-      `You are on a health insurer's customer portal and already logged in. Open claim ${claimId} from "My Claims". ` +
+      `You are on claim ${claimId}'s page in a health insurer's customer portal, already logged in. Read this page. ` +
       `On the claim page, find the query whose status is "Open" or "Reopened" (if none, the most recent query). ` +
       `Return the claim number, the claim status, the query ID, the query status, the raised and due dates, and the full query text exactly as written, word for word. ` +
-      `Do not click "Respond" and do not submit or change anything.`,
+      `Do not click "Respond" and do not submit or change anything.` + loginNote,
     output_schema: {
       type: "object",
       properties: {
@@ -34,13 +36,12 @@ export function readQueryTask(claimId: string) {
         claimStatus: { type: "string" },
         queryId: { type: "string" },
         queryStatus: { type: "string" },
-        raisedOn: { type: ["string", "null"] },
-        dueBy: { type: ["string", "null"] },
+        raisedOn: { type: "string", nullable: true },
+        dueBy: { type: "string", nullable: true },
         queryText: { type: "string" },
       },
       required: ["claimNumber", "claimStatus", "queryId", "queryStatus", "queryText"],
     },
-    agent_config: { max_steps: 25 },
   };
 }
 
@@ -54,25 +55,24 @@ export interface PortalStatus {
 
 export function checkStatusTask(claimId: string, queryId: string) {
   return {
-    url: `${portalConfig().url}/dashboard`,
+    url: `${portalConfig().url}/claims/${encodeURIComponent(claimId)}`,
     goal:
-      `You are on a health insurer's customer portal and already logged in. Open claim ${claimId} from "My Claims". ` +
+      `You are on claim ${claimId}'s page in a health insurer's customer portal, already logged in. Read this page. ` +
       `Report, copying the exact words shown on the page: the claim status; the status of query ${queryId}; ` +
       `any claim decision shown (approval, rejection, approved amount), or null if none is shown; ` +
       `and any payment or settlement information shown (e.g. settled, UTR number), or null if none is shown. ` +
-      `Do not infer anything that is not written on the page. Do not click "Respond" and do not change anything.`,
+      `Do not infer anything that is not written on the page. Do not click "Respond" and do not change anything.` + loginNote,
     output_schema: {
       type: "object",
       properties: {
         loginRequired,
         claimStatus: { type: "string" },
         queryStatus: { type: "string" },
-        claimDecision: { type: ["string", "null"] },
-        paymentStatus: { type: ["string", "null"] },
+        claimDecision: { type: "string", nullable: true },
+        paymentStatus: { type: "string", nullable: true },
       },
       required: ["claimStatus", "queryStatus", "claimDecision", "paymentStatus"],
     },
-    agent_config: { max_steps: 25 },
   };
 }
 
@@ -102,6 +102,5 @@ export function guidanceTask() {
       },
       required: ["sourceUrl", "pageTitle", "documents"],
     },
-    agent_config: { max_steps: 40 },
   };
 }

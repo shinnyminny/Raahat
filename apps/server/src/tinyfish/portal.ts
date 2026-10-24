@@ -1,12 +1,10 @@
-// Logging in to the insurer portal. Credentials stay on the server: Playwright types them
-// into a TinyFish browser, and Agent runs reuse the saved login through a profile, so the
-// password never appears in an AI prompt.
+// Signing in to the insurer portal. Credentials stay on the server: the scripted submit
+// types them with Playwright, and agent runs start from a short-lived signed link, so the
+// password never appears in an AI agent's instructions.
+import crypto from "node:crypto";
 import { chromium, type Browser, type Page } from "playwright-core";
-import { kvGet, kvSet } from "../db.js";
-import { createProfile, listProfiles, saveProfile, startProfileSetup } from "./client.js";
 
-const PROFILE_NAME = "kavach-sandbox";
-const RELOGIN_AFTER_MS = 6 * 60 * 60 * 1000;
+const AGENT_LINK_TTL_MS = 4 * 60 * 1000;
 
 export function portalConfig() {
   const url = process.env.PORTAL_URL?.replace(/\/$/, "");
@@ -32,26 +30,14 @@ export async function login(page: Page) {
   await Promise.all([page.waitForURL(/\/dashboard/, { timeout: 30_000 }), page.click('[data-testid="login-submit"]')]);
 }
 
-// Returns a profile id whose saved browser state is logged in to the portal, refreshing
-// the login when it is old or when `force` is set (e.g. after a run hit the login page).
-export async function ensurePortalProfile(force = false): Promise<string> {
-  let profileId = kvGet("portal_profile_id");
-  if (!profileId) {
-    const existing = (await listProfiles()).profiles.find((p) => p.name === PROFILE_NAME);
-    profileId = existing?.id ?? (await createProfile(PROFILE_NAME)).id;
-    kvSet("portal_profile_id", profileId);
-  }
-  const loggedInAt = Number(kvGet("portal_profile_login_at") || 0);
-  if (force || Date.now() - loggedInAt > RELOGIN_AFTER_MS) {
-    const setup = await startProfileSetup(profileId, `${portalConfig().url}/login`);
-    const { browser, page } = await connect(setup.cdp_url);
-    try {
-      await login(page);
-    } finally {
-      await browser.close().catch(() => undefined);
-    }
-    await saveProfile(profileId, setup.session_id);
-    kvSet("portal_profile_login_at", String(Date.now()));
-  }
-  return profileId;
+// A sandbox-portal link that signs the agent in and lands on `next`, valid for a few minutes.
+// TinyFish's saved browser profiles kept the portal cookie but agent runs still started logged
+// out, so agents get this link instead (see /auth/agent in the mock portal).
+export function agentSignInUrl(next: string): string {
+  const secret = process.env.AGENT_LOGIN_SECRET;
+  if (!secret) throw new Error("AGENT_LOGIN_SECRET must be set to let the agent sign in to the portal");
+  const exp = Date.now() + AGENT_LINK_TTL_MS;
+  const sig = crypto.createHmac("sha256", secret).update(`agent-login:${exp}`).digest("hex");
+  const params = new URLSearchParams({ exp: String(exp), sig, next });
+  return `${portalConfig().url}/auth/agent?${params}`;
 }

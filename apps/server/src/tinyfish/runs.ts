@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import { db } from "../db.js";
 import { getAgentRun, startAgentRun, type AgentRunRequest } from "./client.js";
-import { ensurePortalProfile } from "./portal.js";
+import { agentSignInUrl } from "./portal.js";
 
 export type RunKind = "read_query" | "submit" | "check_status" | "guidance";
 
@@ -84,8 +84,9 @@ const POLL_MS = 3000;
 const MAX_WAIT_MS = 10 * 60 * 1000;
 
 // Starts a TinyFish Agent run and waits for it, mirroring its live-view URL and step
-// descriptions into the runs row. With `portalLogin`, the run uses the saved portal profile
-// and is retried once with a fresh login if the agent reports it landed on a login page.
+// descriptions into the runs row. With `portalLogin`, the run starts from a short-lived
+// signed sign-in link (the request's url is used as the landing page) and is retried once
+// with a fresh link if the agent still reports a login page.
 export async function runAgent<T extends { loginRequired?: boolean }>(
   runId: string,
   request: AgentRunRequest,
@@ -95,18 +96,27 @@ export async function runAgent<T extends { loginRequired?: boolean }>(
   for (let attempt = 0; attempt < 2; attempt++) {
     const req = { ...request };
     if (portalLogin) {
-      progress(attempt ? "Logging in to the insurer portal again…" : "Preparing a logged-in browser…");
-      req.use_profile = true;
-      req.profile_id = await ensurePortalProfile(attempt > 0);
+      progress(attempt ? "Signing in to the insurer portal again…" : "Signing in to the insurer portal…");
+      const landing = new URL(request.url);
+      req.url = agentSignInUrl(landing.pathname + landing.search);
     }
     progress("TinyFish agent started");
     const tfRunId = await startAgentRun(req);
     update(runId, { tinyfish_run_id: tfRunId });
 
     const started = Date.now();
+    let pollFailures = 0;
     for (;;) {
       await new Promise((r) => setTimeout(r, POLL_MS));
-      const run = await getAgentRun(tfRunId);
+      let run;
+      try {
+        run = await getAgentRun(tfRunId);
+        pollFailures = 0;
+      } catch (err) {
+        // Status polls occasionally hit a gateway error; the run itself carries on.
+        if (++pollFailures >= 5) throw err;
+        continue;
+      }
       if (run.streaming_url) update(runId, { streaming_url: run.streaming_url });
       const last = run.steps?.filter((s) => s.action).at(-1)?.action;
       if (last) progress(last);

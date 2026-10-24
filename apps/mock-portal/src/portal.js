@@ -49,6 +49,27 @@ app.post("/login", h(async (req, res) => {
   res.status(401).render("login", { error: "Invalid policy number or password." });
 }));
 
+// Sandbox-only sign-in for automated agents: a link signed by the Raahat server with a shared
+// secret, valid for a few minutes. It lets a TinyFish agent start logged in without the
+// password ever appearing in its instructions.
+const AGENT_LOGIN_SECRET = process.env.AGENT_LOGIN_SECRET;
+const AGENT_LINK_MAX_AGE_MS = 5 * 60 * 1000;
+
+app.get("/auth/agent", h(async (req, res) => {
+  const exp = Number(req.query.exp);
+  const sig = String(req.query.sig || "");
+  const next = String(req.query.next || "/dashboard");
+  if (!AGENT_LOGIN_SECRET || !exp || exp < Date.now() || exp > Date.now() + AGENT_LINK_MAX_AGE_MS) {
+    return res.status(403).send("This sign-in link is invalid or has expired.");
+  }
+  const expected = crypto.createHmac("sha256", AGENT_LOGIN_SECRET).update(`agent-login:${exp}`).digest("hex");
+  if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    return res.status(403).send("This sign-in link is invalid or has expired.");
+  }
+  req.session.policyNo = (await load()).policy.policyNo;
+  res.redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+}));
+
 app.post("/logout", (req, res) => {
   req.session = null;
   res.redirect("/");

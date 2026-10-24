@@ -1,4 +1,4 @@
-// Minimal TinyFish REST client: Agent runs, Browser sessions and Browser Context Profiles.
+// Minimal TinyFish REST client: Agent runs and Browser sessions.
 // Docs: https://docs.tinyfish.ai
 const AGENT = "https://agent.tinyfish.ai/v1";
 const BROWSER = "https://api.browser.tinyfish.ai";
@@ -20,7 +20,12 @@ async function call<T>(url: string, init: RequestInit = {}, timeoutMs = 90_000):
     signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
-  const body = text ? JSON.parse(text) : {};
+  let body: { error?: { message?: string } } & Record<string, unknown>;
+  try {
+    body = text ? JSON.parse(text) : {};
+  } catch {
+    throw new TinyFishError(res.status, `TinyFish returned a non-JSON response (${res.status})`);
+  }
   if (!res.ok) throw new TinyFishError(res.status, body?.error?.message || `TinyFish ${res.status}`);
   return body as T;
 }
@@ -34,9 +39,6 @@ export interface AgentRunRequest {
   url: string;
   goal: string;
   output_schema?: object;
-  use_profile?: boolean;
-  profile_id?: string;
-  agent_config?: { max_steps?: number; max_duration_seconds?: number };
 }
 
 export interface AgentRun {
@@ -71,17 +73,3 @@ export const createBrowserSession = (url: string, timeoutSeconds = 300) =>
 export async function deleteBrowserSession(sessionId: string) {
   await call(`${BROWSER}/${sessionId}`, { method: "DELETE" }, 30_000).catch(() => undefined);
 }
-
-// ---- Browser Context Profiles ----------------------------------------------
-
-export interface Profile {
-  id: string;
-  name: string;
-}
-
-export const listProfiles = () => call<{ profiles: Profile[] }>(`${AGENT}/profiles`);
-export const createProfile = (name: string) => post<Profile>(`${AGENT}/profiles`, { name });
-export const startProfileSetup = (profileId: string, url: string) =>
-  post<BrowserSession & { expires_at: string }>(`${AGENT}/profiles/${profileId}/setup-session`, { url, timeout_seconds: 300 });
-export const saveProfile = (profileId: string, sessionId: string) =>
-  post(`${AGENT}/profiles/${profileId}/save`, { session_id: sessionId });
