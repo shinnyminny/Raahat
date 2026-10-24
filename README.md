@@ -55,6 +55,11 @@ npm run spike -w apps/server -- https://<portal-url>
 ```
 A TinyFish remote browser, driven by Playwright over CDP, logs in to the portal, attaches `fixtures/itemised_final_bill.pdf` from memory, submits, and checks the acknowledgement lists the file at the right size. A screenshot goes to `apps/server/tmp/`.
 
+**Result (24-Oct-2026, live Vercel + Supabase portal): PASS.**
+- The session was ready in about 3 seconds, and the whole run took about 45 seconds.
+- The file stored by the portal was byte-for-byte identical to the fixture, and acknowledgement `ACK-KHI-2026-444349` was captured.
+- `setInputFiles` with an in-memory buffer works over `connectOverCDP`, so automated submission needs neither fallback: no token-gated download URL and no manual attach.
+
 ### Raahat server
 ```bash
 npm run dev:server          # http://localhost:5000
