@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Case } from "../api";
-import { stageIndexOf, stateTurn } from "../stateLabels";
+import { outcomeOf, stageIndexOf, stateTurn } from "../stateLabels";
 import { Journey, StatusPill } from "../StatusPill";
 
 const when = (iso: string) =>
@@ -31,11 +31,9 @@ export function CaseList() {
     );
   }
 
-  // Cases waiting on you first, then everything else, newest first within each group.
-  const order = { you: 0, raahat: 1, insurer: 2, done: 3 } as const;
-  const sorted = [...cases].sort(
-    (a, b) => order[stateTurn[a.state]] - order[stateTurn[b.state]] || b.updated_at.localeCompare(a.updated_at)
-  );
+  // Waiting on you first, then in progress, then waiting on the insurer, then complete.
+  const rank = (c: Case) => (outcomeOf(c) === "paid" ? 4 : outcomeOf(c) === "decided" ? 2 : { you: 0, raahat: 1, insurer: 2, done: 3 }[stateTurn[c.state]]);
+  const sorted = [...cases].sort((a, b) => rank(a) - rank(b) || b.updated_at.localeCompare(a.updated_at));
   const waiting = cases.filter((c) => stateTurn[c.state] === "you").length;
 
   return (
@@ -47,10 +45,10 @@ export function CaseList() {
       <ul className="case-cards">
         {sorted.map((c) => (
           <li key={c.id}>
-            <a href={`#/cases/${c.id}`} className={`case-card turn-${stateTurn[c.state]}`}>
+            <a href={`#/cases/${c.id}`} className={`case-card turn-${stateTurn[c.state]}${outcomeOf(c) === "paid" ? " complete" : ""}`}>
               <div className="case-card-top">
                 <span className="claim-id claim-id-sm">{c.claim_id}</span>
-                <StatusPill state={c.state} />
+                <StatusPill c={c} />
               </div>
               <p className="case-card-query">{c.understanding?.plainLanguage ?? c.query_text}</p>
               <Journey index={stageIndexOf(c.state)} compact />

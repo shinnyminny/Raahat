@@ -3,7 +3,7 @@ import { api, docTypeLabel, type Case, type CaseDetail, type HospitalRequest } f
 import { GuidanceCard } from "../GuidanceCard";
 import { RunPanel } from "../RunPanel";
 import { Stamps } from "../Stamps";
-import { stageIndexOf } from "../stateLabels";
+import { outcomeOf, stageIndexOf } from "../stateLabels";
 import { Journey, StatusPill } from "../StatusPill";
 import { Timeline } from "../Timeline";
 
@@ -55,7 +55,7 @@ export function CaseView({ id }: { id: string }) {
           <p className="eyebrow">Existing claim{c.portal_query_id && ` · insurer query ${c.portal_query_id}`}</p>
           <h1 className="claim-id">{c.claim_id}</h1>
         </div>
-        <StatusPill state={c.state} />
+        <StatusPill c={c} />
       </header>
       <Journey index={stageIndexOf(c.state)} />
 
@@ -180,7 +180,7 @@ export function CaseView({ id }: { id: string }) {
             </section>
           )}
 
-          {c.ack_no && (
+          {c.ack_no && outcomeOf(c) !== "paid" && (
             <section className="panel" id="check" aria-labelledby="check-title">
               <h2 id="check-title">Check with the insurer</h2>
               <p className="muted">TinyFish opens your claim on the insurer's website and copies what it says. Only the insurer's own words can mark the query cleared.</p>
@@ -211,7 +211,7 @@ export function CaseView({ id }: { id: string }) {
 // The one thing to do now, in plain words, with a button that jumps to where it's done.
 function NextStep({ c, required }: { c: Case; required: string | null }) {
   const doc = required?.toLowerCase() ?? "document";
-  const steps: Partial<Record<Case["state"], { title: string; body?: string; to?: string; cta?: string; tone?: string }>> = {
+  const steps: Partial<Record<Case["state"], { title: string; body?: string; to?: string; cta?: string; tone?: string; eyebrow?: string }>> = {
     QUERY_RECEIVED: { title: "Raahat is reading the insurer's request" },
     QUERY_UNDERSTOOD: { title: "Add the documents you already have", body: "Raahat checks each one against what the insurer asked for.", to: "documents", cta: "Add documents" },
     HOSPITAL_REQUEST_NEEDED: {
@@ -230,7 +230,7 @@ function NextStep({ c, required }: { c: Case; required: string | null }) {
       to: "check",
       cta: "Check status",
     },
-    QUERY_CLEARED: { title: "The insurer cleared this query", body: "Nothing more to send for it. The claim decision and payment are shown only once the insurer states them.", tone: "done" },
+    QUERY_CLEARED: { title: "The insurer cleared this query", body: "Nothing more to send for it. Check back for the claim decision and payment; they appear only once the insurer states them.", to: "check", cta: "Check status", tone: "done" },
     QUERY_REOPENED: {
       title: "The insurer reopened this query",
       body: c.insurer_remark ? `They said: “${c.insurer_remark}” What you sent before won't count again.` : "They did not accept the last response. What you sent before won't count again.",
@@ -239,11 +239,29 @@ function NextStep({ c, required }: { c: Case; required: string | null }) {
       tone: "alert",
     },
   };
+  // Once the query is cleared, what's left is the insurer's decision and payment, quoted as they wrote them.
+  const outcome = outcomeOf(c);
+  if (outcome === "paid") {
+    steps.QUERY_CLEARED = {
+      eyebrow: "All done",
+      title: "This case is complete",
+      body: `The insurer reports: “${c.payment_status}”. Check that the amount has reached your bank account; if it hasn't in a few days, contact the insurer quoting this line.`,
+      tone: "done",
+    };
+  } else if (outcome === "decided") {
+    steps.QUERY_CLEARED = {
+      title: "The insurer has made a decision",
+      body: `They say: “${c.claim_decision}”. Payment usually follows; check again in a few days.`,
+      to: "check",
+      cta: "Check for payment",
+      tone: "done",
+    };
+  }
   const s = steps[c.state];
   if (!s) return null;
   return (
     <section className={`next-step-card ${s.tone ?? ""}`} aria-labelledby="next-title">
-      <p className="eyebrow">Next step</p>
+      <p className="eyebrow">{s.eyebrow ?? "Next step"}</p>
       <h2 id="next-title">{s.title}</h2>
       {s.body && <p>{s.body}</p>}
       {s.to && s.cta && (

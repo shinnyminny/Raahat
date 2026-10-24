@@ -36,6 +36,22 @@ export const turnLabel: Record<Turn, string> = {
   done: "Done",
 };
 
+// After the query is cleared, how far the claim has got, judged only by whether the insurer
+// has stated a decision or a payment (their words are shown verbatim, never interpreted).
+export type Outcome = "paid" | "decided" | null;
+
+export function outcomeOf(c: { state: CaseState; claim_decision: string | null; payment_status: string | null }): Outcome {
+  if (c.state !== "QUERY_CLEARED") return null;
+  if (c.payment_status) return "paid";
+  if (c.claim_decision) return "decided";
+  return null;
+}
+
+export const outcomeLabel: Record<Exclude<Outcome, null>, string> = {
+  paid: "Complete: insurer reports payment",
+  decided: "Insurer has decided",
+};
+
 // Ordered stages shown in the progress strip.
 export const stages: { label: string; states: CaseState[] }[] = [
   { label: "Understand", states: ["QUERY_RECEIVED", "QUERY_UNDERSTOOD"] },

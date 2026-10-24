@@ -1,12 +1,16 @@
-import type { CaseState } from "./api";
-import { stateLabel, stateTurn, turnLabel } from "./stateLabels";
+import type { Case } from "./api";
+import { outcomeLabel, outcomeOf, stateLabel, stateTurn, turnLabel, type Turn } from "./stateLabels";
 
-export function StatusPill({ state }: { state: CaseState }) {
-  const turn = stateTurn[state];
+type PillCase = Pick<Case, "state" | "claim_decision" | "payment_status">;
+
+export function StatusPill({ c }: { c: PillCase }) {
+  const outcome = outcomeOf(c);
+  // Cleared with a decision but no payment yet: the next move is the insurer's.
+  const turn: Turn = outcome === "decided" ? "insurer" : stateTurn[c.state];
   return (
     <span className={`pill pill-${turn}`}>
       <span className="pill-turn">{turnLabel[turn]}</span>
-      {stateLabel[state]}
+      {outcome ? outcomeLabel[outcome] : stateLabel[c.state]}
     </span>
   );
 }

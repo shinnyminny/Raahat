@@ -279,3 +279,5 @@ blockquote { margin: 0 0 12px; padding: 12px 16px; border-radius: 10px; }
 }
 
 .hint { font-size: 0.92rem; color: var(--muted); margin: 0 0 8px; }
+.case-card.complete { opacity: 0.8; }
+.case-card.complete:hover { opacity: 1; }
