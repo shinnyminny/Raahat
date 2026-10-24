@@ -54,7 +54,8 @@
               "title": "Itemised final bill (provisional print)",
               "file": "SMH-UH-778213/SMH-IP-2026-10421/itemised_final_bill_provisional.pdf",
               "issuedOn": "2026-10-07",
-              "signed": false
+              "signed": false,
+              "signedFile": "SMH-UH-778213/SMH-IP-2026-10421/itemised_final_bill_signed.pdf"
             },
             {
               "id": "SMH-IP-2026-10421-discharge_prescription",

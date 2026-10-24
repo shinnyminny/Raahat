@@ -10,3 +10,5 @@ apps/server/tmp/
 apps/server/*.db
 apps/mock-portal/data/uploads/
 apps/mock-portal/data/state.json
+apps/hospital-portal/data/state.json
+apps/hospital-portal/data/uploads/

@@ -1,0 +1,27 @@
+<%- include('partials/header', { title: patient.name }) %>
+<p class="crumbs"><a href="/family">My family</a> &rsaquo; <%= patient.name %></p>
+<h1><%= patient.name %></h1>
+<section class="card">
+  <dl class="facts" data-testid="patient-profile">
+    <dt>UHID</dt><dd class="mono"><%= patient.uhid %></dd>
+    <dt>Age / sex</dt><dd><%= patient.age %> / <%= patient.sex %></dd>
+    <dt>Date of birth</dt><dd><%= patient.dob %></dd>
+    <dt>Blood group</dt><dd><%= patient.bloodGroup %></dd>
+    <dt>Mobile</dt><dd><%= patient.mobile %></dd>
+    <dt>Address</dt><dd><%= patient.address %></dd>
+    <dt>Insurance policy</dt><dd class="mono"><%= patient.policyNo %></dd>
+  </dl>
+</section>
+<h2>Admissions</h2>
+<table>
+  <thead><tr><th>IP number</th><th>Admitted</th><th>Discharged</th><th>Diagnosis</th><th>Records</th></tr></thead>
+  <tbody>
+  <% patient.admissions.forEach(a => { %>
+    <tr>
+      <td><a class="mono" href="/patients/<%= patient.uhid %>/admissions/<%= slug(a.ip) %>"><%= a.ip %></a></td>
+      <td><%= a.admitted %></td><td><%= a.discharged %></td><td><%= a.diagnosis %></td><td><%= a.documents.length %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('partials/footer') %>

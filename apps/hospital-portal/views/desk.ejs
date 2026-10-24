@@ -1,0 +1,14 @@
+<%- include('partials/header', { title: 'Records desk' }) %>
+<h1>Records desk <small class="muted">(sandbox)</small></h1>
+<section class="card toolbar">
+  <form method="post" action="/desk/reset?key=<%= key %>"><button type="submit" class="danger">Reset demo data</button></form>
+  <span class="muted">Requests are fulfilled automatically in the sandbox. A request mentioning a signature, stamp or certified copy gets a certified reissue.</span>
+</section>
+<table>
+  <thead><tr><th>Request</th><th>When</th><th>Admission</th><th>Document</th><th>Reason</th><th>Outcome</th></tr></thead>
+  <tbody>
+  <% requests.forEach(r => { %><tr><td class="mono"><%= r.no %></td><td><%= new Date(r.on).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %></td><td class="mono"><%= r.ip %></td><td><%= DOC_TYPES[r.type] %></td><td><%= r.reason %></td><td><%= r.outcome %></td></tr><% }) %>
+  <% if (!requests.length) { %><tr><td colspan="6" class="muted">No requests yet.</td></tr><% } %>
+  </tbody>
+</table>
+<%- include('partials/footer') %>

@@ -1,0 +1,52 @@
+<%- include('partials/header', { title: admission.ip }) %>
+<p class="crumbs"><a href="/family">My family</a> &rsaquo; <a href="/patients/<%= patient.uhid %>"><%= patient.name %></a> &rsaquo; <%= admission.ip %></p>
+<h1>Admission <span class="mono"><%= admission.ip %></span></h1>
+<section class="card">
+  <dl class="facts" data-testid="admission-details">
+    <dt>Patient</dt><dd><%= patient.name %> (<%= patient.age %> / <%= patient.sex %>), UHID <span class="mono"><%= patient.uhid %></span></dd>
+    <dt>Admitted</dt><dd><%= admission.admitted %></dd>
+    <dt>Discharged</dt><dd><%= admission.discharged %></dd>
+    <dt>Ward / bed</dt><dd><%= admission.ward %></dd>
+    <dt>Consultant</dt><dd><%= admission.consultant %></dd>
+    <dt>Diagnosis</dt><dd><%= admission.diagnosis %></dd>
+    <dt>Procedure</dt><dd><%= admission.procedure %></dd>
+    <dt>Final bill no.</dt><dd class="mono"><%= admission.billNo %></dd>
+  </dl>
+</section>
+
+<% if (result) { %>
+  <p class="notice" id="request-result" data-testid="request-result">Request <span class="mono"><%= result.no %></span>: <%= result.outcome %></p>
+<% } %>
+
+<h2>Documents</h2>
+<table data-testid="documents">
+  <thead><tr><th>Document</th><th>Type</th><th>Issued</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  <% admission.documents.forEach(d => { %>
+    <tr data-doc-id="<%= d.id %>" data-doc-type="<%= d.type %>" data-doc-title="<%= d.title %>" data-certified="<%= d.certified ? 'yes' : 'no' %>" data-superseded="<%= d.supersededBy ? 'yes' : 'no' %>" class="<%= d.supersededBy ? 'superseded' : '' %>">
+      <td><%= d.title %></td>
+      <td><%= DOC_TYPES[d.type] %></td>
+      <td><%= d.issuedOn %></td>
+      <td><% if (d.certified) { %><span class="chip ok">Certified copy</span><% } else if (d.signed === false) { %><span class="chip warn">Provisional, unsigned</span><% } else { %><span class="chip">Original</span><% } %><% if (d.supersededBy) { %> <span class="muted">replaced</span><% } %></td>
+      <td><a href="/documents/<%= d.id %>" data-testid="download" target="_blank">Download</a></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+
+<h2>Request a document</h2>
+<form method="post" action="/patients/<%= patient.uhid %>/admissions/<%= slug(admission.ip) %>/request" class="card form">
+  <label for="reqType">Document</label>
+  <select id="reqType" name="type" required data-testid="request-type">
+    <option value="">Select…</option>
+    <% Object.entries(DOC_TYPES).forEach(([k, v]) => { %><option value="<%= k %>"><%= v %></option><% }) %>
+  </select>
+  <label for="reqReason">Why do you need it? Mention if the insurer asked for a signed, stamped or certified copy.</label>
+  <textarea id="reqReason" name="reason" rows="3" maxlength="300" data-testid="request-reason"></textarea>
+  <button type="submit" data-testid="request-submit">Send to records desk</button>
+</form>
+<% if (requests.length) { %>
+  <h2>Recent requests</h2>
+  <ul class="log"><% requests.forEach(r => { %><li><span class="mono"><%= r.no %></span> · <%= DOC_TYPES[r.type] %><% if (r.reason) { %> · "<%= r.reason %>"<% } %><br><span class="muted"><%= r.outcome %></span></li><% }) %></ul>
+<% } %>
+<%- include('partials/footer') %>

@@ -160,6 +160,8 @@ for (const p of patients) {
       billSummary(rec(p, a, "bill_summary.pdf"));
       paymentReceipt(rec(p, a, "payment_receipt.pdf"));
       itemisedBill(rec(p, a, "itemised_final_bill_provisional.pdf"), { signed: false });
+      // The signed final bill exists in the billing system but is only released as a certified copy on request.
+      itemisedBill(rec(p, a, "itemised_final_bill_signed.pdf"), { signed: true });
       prescription(rec(p, a, "discharge_prescription.pdf"), p, a, "07-Oct-2026", [
         "Tab. Cefuroxime 500 mg twice daily x 5 days", "Tab. Pantoprazole 40 mg once daily x 7 days", "Tab. Paracetamol 650 mg SOS for pain"]);
       labReport(rec(p, a, "lab_reports.pdf"), p, a, "LABORATORY MEDICINE - CUMULATIVE REPORT", [
@@ -174,7 +176,8 @@ for (const p of patients) {
       add("discharge_summary", "Discharge summary", "discharge_summary.pdf", "2026-10-07");
       add("bill_summary", "Bill summary", "bill_summary.pdf", "2026-10-07");
       add("payment_receipt", "Payment receipt SMH/RC/2026/09931", "payment_receipt.pdf", "2026-10-07");
-      add("itemised_bill", "Itemised final bill (provisional print)", "itemised_final_bill_provisional.pdf", "2026-10-07", { signed: false });
+      add("itemised_bill", "Itemised final bill (provisional print)", "itemised_final_bill_provisional.pdf", "2026-10-07", {
+        signed: false, signedFile: path.posix.join(p.uhid, slug(a.ip), "itemised_final_bill_signed.pdf") });
       add("pharmacy_bill", "Discharge prescription", "discharge_prescription.pdf", "2026-10-07");
       add("investigation_report", "Laboratory reports (CBC, LFT, RFT)", "lab_reports.pdf", "2026-10-05");
       add("investigation_report", "Histopathology report", "histopathology_report.pdf", "2026-10-06");

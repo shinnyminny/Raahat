@@ -1,0 +1,13 @@
+<%- include('partials/header', { title: 'My family' }) %>
+<h1>My family</h1>
+<p class="muted">Patients registered to this mobile number.</p>
+<ul class="people">
+  <% patients.forEach(p => { %>
+    <li><a class="card person" href="/patients/<%= p.uhid %>" data-testid="patient-<%= p.uhid %>">
+      <strong><%= p.name %></strong>
+      <span class="muted"><%= p.age %> · <%= p.sex %> · UHID <span class="mono"><%= p.uhid %></span></span>
+      <span class="muted"><%= p.admissions.length %> admission<%= p.admissions.length === 1 ? '' : 's' %></span>
+    </a></li>
+  <% }) %>
+</ul>
+<%- include('partials/footer') %>
