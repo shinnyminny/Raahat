@@ -1,0 +1,96 @@
+/* Sandbox insurer portals. Deliberately styled like typical Indian TPA and
+   insurer self-help portals, not like Raahat. */
+
+.pt {
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #222;
+}
+.pt a { color: inherit; }
+.pt table { border-collapse: collapse; width: 100%; }
+.pt th, .pt td { text-align: left; vertical-align: top; }
+.pt input[type="text"], .pt input[type="tel"], .pt input[type="password"], .pt select, .pt textarea {
+  border: 1px solid #9aa3ad; padding: 6px 8px; background: #fff; font: inherit; border-radius: 2px; max-width: 100%;
+}
+.pt input:focus-visible, .pt select:focus-visible, .pt textarea:focus-visible, .pt button:focus-visible, .pt a:focus-visible {
+  outline: 2px solid #f0a500; outline-offset: 1px;
+}
+.pt .sandbox-strip {
+  background: repeating-linear-gradient(-45deg, #fff4c2, #fff4c2 10px, #ffe98a 10px, #ffe98a 20px);
+  color: #5b4300; font-size: 12px; padding: 4px 12px; text-align: center; border-bottom: 1px solid #e3c35a;
+}
+.pt .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+.pt .btn { display: inline-block; border: 0; cursor: pointer; font: inherit; padding: 7px 16px; text-decoration: none; }
+.pt .muted { color: #666; }
+.pt .notice { padding: 10px 12px; margin: 12px 0; border-left: 4px solid; }
+.pt .notice.warn { background: #fff8e6; border-color: #e0a100; }
+.pt .notice.info { background: #eef6ff; border-color: #3b82c4; }
+.pt .notice.ok { background: #ecf8ef; border-color: #2e8b57; }
+.pt .notice.err { background: #fdeeee; border-color: #c0392b; }
+.pt .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.pt .kv dt { color: #555; }
+.pt .kv dd { margin: 0; font-weight: 600; }
+.pt fieldset { border: 1px solid #c9ced4; padding: 12px; margin: 0 0 12px; }
+.pt legend { padding: 0 6px; font-weight: 600; }
+.pt .req-row { padding: 10px 0; border-bottom: 1px dashed #ccd; }
+.pt .req-row label { display: block; font-weight: 600; margin-bottom: 4px; }
+.pt .code { font-family: Consolas, "Courier New", monospace; font-size: 12px; background: #eef0f2; padding: 1px 5px; border-radius: 2px; }
+
+/* MediLink TPA – dense, navy, table-heavy, 2012-era enterprise feel */
+.pt-medilink { background: #e9edf2; font-family: Verdana, Tahoma, Arial, sans-serif; font-size: 13px; }
+.pt-medilink header.top { background: #12305a; color: #fff; }
+.pt-medilink header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; gap: 12px; }
+.pt-medilink .brand { font-weight: 700; font-size: 18px; letter-spacing: .2px; }
+.pt-medilink .brand small { display: block; font-weight: 400; font-size: 11px; opacity: .8; }
+.pt-medilink nav.menu { background: #1d4a86; }
+.pt-medilink nav.menu .wrap { display: flex; gap: 0; flex-wrap: wrap; }
+.pt-medilink nav.menu a { color: #fff; text-decoration: none; padding: 8px 14px; border-right: 1px solid #2c5c9c; font-size: 12px; }
+.pt-medilink nav.menu a:hover { background: #2c5c9c; }
+.pt-medilink main { background: #fff; border: 1px solid #c6ced8; margin: 14px auto; padding: 16px; }
+.pt-medilink h1 { font-size: 17px; color: #12305a; border-bottom: 2px solid #12305a; padding-bottom: 4px; margin: 0 0 12px; }
+.pt-medilink h2 { font-size: 14px; background: #dfe7f1; color: #12305a; padding: 5px 8px; margin: 16px 0 8px; }
+.pt-medilink table.grid th { background: #12305a; color: #fff; font-weight: 600; padding: 6px 8px; font-size: 12px; }
+.pt-medilink table.grid td { border: 1px solid #d3d9e0; padding: 6px 8px; }
+.pt-medilink table.grid tr:nth-child(even) td { background: #f5f7fa; }
+.pt-medilink .btn.primary { background: #e86a10; color: #fff; }
+.pt-medilink .btn.secondary { background: #dfe7f1; color: #12305a; border: 1px solid #9fb2c9; }
+.pt-medilink footer { color: #556; font-size: 11px; padding: 16px 0 32px; }
+
+/* Carewell – greener, card-based "modern insurer app" look */
+.pt-carewell { background: #f2f6f4; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+.pt-carewell header.top { background: #fff; border-bottom: 3px solid #0f8a5f; }
+.pt-carewell header.top .wrap { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 12px; }
+.pt-carewell .brand { font-weight: 700; font-size: 20px; color: #0b6e4b; }
+.pt-carewell .brand small { display: block; font-weight: 400; font-size: 12px; color: #5c6f66; }
+.pt-carewell nav.menu .wrap { display: flex; gap: 18px; padding: 10px 16px; flex-wrap: wrap; }
+.pt-carewell nav.menu a { color: #0b6e4b; text-decoration: none; font-weight: 600; font-size: 13px; }
+.pt-carewell main { margin: 16px auto 24px; }
+.pt-carewell .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(16, 60, 40, .12); padding: 18px; margin-bottom: 14px; }
+.pt-carewell h1 { font-size: 22px; color: #0b3d2c; margin: 4px 0 14px; }
+.pt-carewell h2 { font-size: 16px; color: #0b3d2c; margin: 0 0 10px; }
+.pt-carewell table.grid th { color: #5c6f66; font-weight: 600; font-size: 12px; padding: 8px; border-bottom: 1px solid #dde7e2; }
+.pt-carewell table.grid td { padding: 10px 8px; border-bottom: 1px solid #eef3f0; }
+.pt-carewell .btn { border-radius: 22px; padding: 9px 20px; font-weight: 600; }
+.pt-carewell .btn.primary { background: #0f8a5f; color: #fff; }
+.pt-carewell .btn.secondary { background: #e3f1ea; color: #0b6e4b; }
+.pt-carewell .pill { display: inline-block; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: #fff1d6; color: #8a5a00; }
+.pt-carewell .pill.ok { background: #dcf3e7; color: #0b6e4b; }
+.pt-carewell footer { color: #5c6f66; font-size: 12px; padding: 12px 0 32px; }
+
+/* Layout variant C: sidebar navigation */
+.pt.layout-C .shell { display: grid; grid-template-columns: 190px 1fr; gap: 16px; }
+.pt.layout-C .shell nav.side { padding-top: 14px; }
+.pt.layout-C .shell nav.side a { display: block; padding: 7px 10px; text-decoration: none; border-left: 3px solid transparent; }
+.pt.layout-C .shell nav.side a:hover { border-color: currentColor; }
+.pt.layout-C nav.menu { display: none; }
+@media (max-width: 720px) {
+  .pt.layout-C .shell { grid-template-columns: 1fr; }
+  .pt .kv { grid-template-columns: 1fr; }
+}
+
+.pt .cookie {
+  position: fixed; inset: auto 0 0 0; z-index: 50; background: #1f2937; color: #f3f4f6; padding: 14px 16px;
+  display: flex; gap: 16px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 13px;
+}
+.pt .cookie button { background: #f0a500; color: #111; border: 0; padding: 7px 16px; cursor: pointer; font-weight: 600; }

@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* Raahat design tokens
+   Paper: cool hospital-file grey. Ink: ballpoint blue, the colour of stamps
+   and signatures on Indian claim paperwork. Status colours borrow from
+   rubber-stamp inks. */
+:root {
+  --paper: #f3f5f4;
+  --sheet: #ffffff;
+  --ink: #1f2c66;
+  --ink-soft: #4a5687;
+  --text: #1a1d24;
+  --text-2: #4b5160;
+  --rule: #d9dee3;
+  --cleared: #17704f;
+  --pending: #a8650a;
+  --missing: #b23a26;
+  --focus: #3355ff;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-rule: var(--rule);
+  --color-cleared: var(--cleared);
+  --color-pending: var(--pending);
+  --color-missing: var(--missing);
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The one bold element: claim-state stamps */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  padding: 0.35em 0.75em;
+  border: 2.5px solid currentColor;
+  border-radius: 6px;
+  transform: rotate(-2.5deg);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  white-space: nowrap;
+}
+.stamp.off {
+  color: #9aa1ab;
+  border-style: dashed;
+  transform: none;
+  background: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stamp.just-landed {
+    animation: thunk 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  }
+}
+@keyframes thunk {
+  0% {
+    transform: scale(1.8) rotate(-12deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.94) rotate(-1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-2.5deg);
+  }
+}
