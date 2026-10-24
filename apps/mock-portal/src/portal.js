@@ -116,6 +116,12 @@ app.get("/auth/agent", h(async (req, res) => {
   res.redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
 }));
 
+// Logging out asks for confirmation, so a stray click doesn't end the session.
+app.get("/logout", (req, res) => {
+  const back = String(req.get("referer") || "");
+  res.render("logout", { back: back.startsWith(`${req.protocol}://${req.get("host")}/`) ? back : "/dashboard" });
+});
+
 app.post("/logout", (req, res) => {
   req.session = null;
   res.redirect("/");

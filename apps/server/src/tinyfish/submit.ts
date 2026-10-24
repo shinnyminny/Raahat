@@ -38,15 +38,16 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
     progress("Logging in to the insurer portal…");
     await login(page);
 
-    // Decline optional cookies if the site asks, so the banner can't cover the form.
+    progress(`Opening the response form for query ${input.queryId}…`);
+    await gotoSignedIn(page, `/claims/${encodeURIComponent(input.claimId)}/queries/${encodeURIComponent(input.queryId)}/respond`);
+    // Decline optional cookies if the site asks, so the banner can't cover the form. (Done here,
+    // not on the dashboard, where a welcome modal can sit on top of the banner.)
     const necessaryOnly = page.locator('[data-testid="cookies-necessary"]');
     if (await necessaryOnly.isVisible().catch(() => false)) {
       progress("Declining optional cookies…");
-      await Promise.all([page.waitForLoadState("domcontentloaded"), necessaryOnly.click()]);
+      await necessaryOnly.click();
+      await necessaryOnly.waitFor({ state: "detached" }); // the page reloads without the banner
     }
-
-    progress(`Opening the response form for query ${input.queryId}…`);
-    await gotoSignedIn(page, `/claims/${encodeURIComponent(input.claimId)}/queries/${encodeURIComponent(input.queryId)}/respond`);
     const fileInput = page.locator('[data-testid="documents"]');
     if (!(await fileInput.count())) throw new Error("The insurer's response form was not found on the page");
 

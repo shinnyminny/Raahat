@@ -22,10 +22,10 @@ export interface PortalQuery {
 
 export function readQueryTask(claimId: string) {
   return {
-    url: `${portalConfig().url}/claims/${encodeURIComponent(claimId)}`,
+    url: `${portalConfig().url}/claims/${encodeURIComponent(claimId)}?tab=queries`,
     goal:
-      `You are on claim ${claimId}'s page in a health insurer's customer portal, already logged in. ` +
-      `Open the "Queries" tab on this page and find the query whose status is "Open" or "Reopened" (if none, the most recent query). ` +
+      `You are on the "Queries" tab of claim ${claimId}'s page in a health insurer's customer portal, already logged in. ` +
+      `Find the query whose status is "Open" or "Reopened" (if none, the most recent query). ` +
       `Return the claim number, the claim status, the query ID, the query status, the raised and due dates, and the full query text exactly as written, word for word. ` +
       `Do not click "Respond" and do not submit or change anything.` + loginNote,
     output_schema: {

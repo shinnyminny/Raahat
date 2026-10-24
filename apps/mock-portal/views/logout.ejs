@@ -1,0 +1,10 @@
+<%- include('partials/header', { title: 'Log out', loggedIn: true }) %>
+<h1>Log out?</h1>
+<section class="card">
+  <p>You'll need your policy number and password to sign in again.</p>
+  <div class="toolbar">
+    <form method="post" action="/logout"><button type="submit">Yes, log out</button></form>
+    <a class="button secondary" href="<%= back %>">Stay signed in</a>
+  </div>
+</section>
+<%- include('partials/footer') %>
