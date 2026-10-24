@@ -29,4 +29,13 @@ npm install
 cp .env.example apps/server/.env
 ```
 
-Status: scaffold only. Apps are added step by step.
+### Mock insurer portal (Kavach, sandbox)
+```bash
+npm run dev:portal          # http://localhost:4000
+npm run reset -w apps/mock-portal   # restore seeded demo state
+```
+- Login: policy `KHI-2026-448812`, password from `PORTAL_PASSWORD` (default `sandbox-demo`).
+- Back office: `/backoffice?key=demo` (key from `BACKOFFICE_KEY`).
+- Flow: login → My Claims → CLM-DEMO-RH-001 → Respond → acknowledgement → back office "Mark query resolved".
+
+Status: mock portal MVP. Raahat server and web apps are added step by step.

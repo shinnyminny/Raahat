@@ -1,0 +1,11 @@
+<%- include('partials/header', { title: 'Login' }) %>
+<h1>Policyholder login</h1>
+<% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+<form method="post" action="/login" class="card form">
+  <label for="policyNo">Policy number</label>
+  <input id="policyNo" name="policyNo" required autocomplete="username">
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" required autocomplete="current-password">
+  <button type="submit" data-testid="login-submit">Login</button>
+</form>
+<%- include('partials/footer') %>

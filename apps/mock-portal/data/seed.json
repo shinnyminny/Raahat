@@ -1,0 +1,31 @@
+{
+  "policy": {
+    "policyNo": "KHI-2026-448812",
+    "holder": "Ramesh Sharma",
+    "representative": "Neha Sharma",
+    "sumInsured": 500000,
+    "members": ["Ramesh Sharma (61)"]
+  },
+  "claims": [
+    {
+      "id": "CLM-DEMO-RH-001",
+      "type": "Reimbursement",
+      "patient": "Ramesh Sharma",
+      "hospital": "Sunrise Multispeciality Hospital, Delhi",
+      "admittedOn": "2026-10-02",
+      "dischargedOn": "2026-10-07",
+      "amountClaimed": 184350,
+      "status": "Query raised",
+      "queries": [
+        {
+          "id": "Q-1",
+          "raisedOn": "2026-10-14",
+          "dueBy": "2026-10-28",
+          "text": "Please submit the itemised final hospital bill showing break-up of room rent, pharmacy, consumables, investigations and professional fees, duly signed and stamped by the hospital. The bill summary submitted does not show line items.",
+          "status": "Open",
+          "responses": []
+        }
+      ]
+    }
+  ]
+}

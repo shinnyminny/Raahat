@@ -2,7 +2,16 @@
   "name": "@raahat/mock-portal",
   "private": true,
   "version": "0.1.0",
+  "type": "module",
   "scripts": {
-    "dev": "echo \"@raahat/mock-portal: not implemented yet\""
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "reset": "node -e \"require('fs').rmSync('data/state.json',{force:true})\""
+  },
+  "dependencies": {
+    "ejs": "^7.0.2",
+    "express": "^4.22.3",
+    "express-session": "^1.19.0",
+    "multer": "^2.5.0"
   }
 }

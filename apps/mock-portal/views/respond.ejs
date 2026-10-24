@@ -1,0 +1,13 @@
+<%- include('partials/header', { title: 'Respond to query', loggedIn: true }) %>
+<p><a href="/claims/<%= claim.id %>">&larr; Claim <%= claim.id %></a></p>
+<h1>Respond to query <%= query.id %></h1>
+<blockquote><%= query.text %></blockquote>
+<% if (error) { %><p class="error" role="alert"><%= error %></p><% } %>
+<form method="post" enctype="multipart/form-data" class="card form">
+  <label for="documents">Documents (PDF or JPG, max 5 MB each)</label>
+  <input id="documents" name="documents" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple data-testid="documents">
+  <label for="remarks">Remarks</label>
+  <textarea id="remarks" name="remarks" maxlength="500" rows="4" data-testid="remarks"></textarea>
+  <button type="submit" data-testid="respond-submit">Submit response</button>
+</form>
+<%- include('partials/footer') %>

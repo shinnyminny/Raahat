@@ -1,0 +1,23 @@
+<%- include('partials/header', { title: claim.id, loggedIn: true }) %>
+<p><a href="/dashboard">&larr; My Claims</a></p>
+<h1>Claim <%= claim.id %></h1>
+<section class="card">
+  <p><strong>Claim status:</strong> <span class="chip" data-testid="claim-status"><%= claim.status %></span></p>
+  <p><%= claim.type %> claim &middot; <%= claim.patient %> &middot; <%= claim.hospital %></p>
+  <p>Admitted <%= claim.admittedOn %> &middot; Discharged <%= claim.dischargedOn %> &middot; Claimed &#8377;<%= claim.amountClaimed.toLocaleString('en-IN') %></p>
+</section>
+<h2>Queries</h2>
+<% claim.queries.forEach(q => { %>
+  <section class="card query">
+    <p><strong><%= q.id %></strong> &middot; Raised <%= q.raisedOn %> &middot; Respond by <%= q.dueBy %></p>
+    <p><strong>Query status:</strong> <span class="chip" data-testid="query-status-<%= q.id %>"><%= q.status %></span></p>
+    <blockquote><%= q.text %></blockquote>
+    <% if (q.status === 'Open') { %>
+      <a class="button" href="/claims/<%= claim.id %>/queries/<%= q.id %>/respond">Respond</a>
+    <% } %>
+    <% q.responses.forEach(r => { %>
+      <p class="muted">Response <%= r.ackNo %> submitted <%= new Date(r.submittedAt).toLocaleString('en-IN') %> (<%= r.files.length %> file(s))</p>
+    <% }) %>
+  </section>
+<% }) %>
+<%- include('partials/footer') %>

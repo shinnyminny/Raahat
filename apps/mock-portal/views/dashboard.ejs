@@ -1,0 +1,21 @@
+<%- include('partials/header', { title: 'My Claims', loggedIn: true }) %>
+<h1>Welcome, <%= policy.representative %></h1>
+<section class="card">
+  <p><strong>Policy</strong> <%= policy.policyNo %> &middot; Holder: <%= policy.holder %> &middot; Sum insured: &#8377;<%= policy.sumInsured.toLocaleString('en-IN') %></p>
+</section>
+<h2>My Claims</h2>
+<table>
+  <thead><tr><th>Claim no.</th><th>Patient</th><th>Hospital</th><th>Amount claimed</th><th>Status</th></tr></thead>
+  <tbody>
+  <% claims.forEach(c => { %>
+    <tr>
+      <td><a href="/claims/<%= c.id %>"><%= c.id %></a></td>
+      <td><%= c.patient %></td>
+      <td><%= c.hospital %></td>
+      <td>&#8377;<%= c.amountClaimed.toLocaleString('en-IN') %></td>
+      <td><span class="chip"><%= c.status %></span></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table>
+<%- include('partials/footer') %>
