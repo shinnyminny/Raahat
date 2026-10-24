@@ -1,0 +1,14 @@
+# Never upload secrets, local data or other deployments' links.
+**/.env
+**/.env.*
+!.env.example
+**/.vercel
+apps/server/raahat.db*
+apps/server/uploads
+apps/server/tmp
+apps/server/dist
+apps/mock-portal/data/uploads
+apps/mock-portal/data/state.json
+apps/hospital-portal/data/uploads
+apps/hospital-portal/data/state.json
+node_modules

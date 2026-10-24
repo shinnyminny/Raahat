@@ -10,7 +10,8 @@
     "dev:web": "npm run dev -w apps/web",
     "dev:server": "npm run dev -w apps/server",
     "dev:portal": "npm run dev -w apps/mock-portal",
-    "fixtures": "node scripts/generate-fixtures.mjs && node scripts/generate-case-fixtures.mjs && node scripts/generate-hospital-records.mjs"
+    "fixtures": "node scripts/generate-fixtures.mjs && node scripts/generate-case-fixtures.mjs && node scripts/generate-hospital-records.mjs",
+    "build:vercel": "npm run build -w apps/web && npm run bundle -w apps/server"
   },
   "engines": {
     "node": ">=20"

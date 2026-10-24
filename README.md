@@ -110,6 +110,16 @@ npx tsx --env-file=.env scripts/try-hospital-fetch.ts   # (in apps/server) the s
 3. **Hospital:** a Vercel project with Root Directory `apps/hospital-portal`, with `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and `DESK_KEY`. It has no sign-in.
 4. Run `vercel deploy --prod` from each folder.
 
+## Hosting Raahat itself
+Raahat (web app and API) runs on Vercel as one project from the repository root, live at https://raahat-red.vercel.app.
+- `vercel.json` builds the web app into `apps/web/dist` and bundles the API (`apps/server/src/app.ts`) into `apps/server/dist/app.mjs`, served by `api/index.mjs` for every `/api/*` request.
+- **Storage:** hosted, Raahat can't keep SQLite or files on disk, so (when `VERCEL` is set, or `RAAHAT_STORE=supabase`) it stores cases, documents, the evidence log and runs as `raahat:*` rows in the same Supabase table as the sandboxes, and files under `raahat/` in the same private bucket. Locally it still uses SQLite and `apps/server/uploads`.
+- **TinyFish jobs** keep running after the API replies through `waitUntil`, for up to 300 seconds (`maxDuration`).
+- **Environment:** the same variables as `apps/server/.env` (TinyFish, Gemini, portal, hospital, Supabase, `AGENT_LOGIN_SECRET`).
+- **No sign-in:** anyone with the link can start TinyFish runs, which cost money.
+
+Deploy with `vercel deploy --prod` from the repository root.
+
 ## Limits, stated plainly
 - **Sandbox only.** Both the insurer and the hospital are fictional sandboxes. No real insurer portal or hospital records system has been tested, and real sign-ins (OTP, captcha) are handed to the caregiver, not automated.
 - **The records desk is simulated.** Sunrise fulfils requests instantly and issues a certified copy whenever a request asks for a signed, stamped or certified document. A real hospital takes days and may refuse.

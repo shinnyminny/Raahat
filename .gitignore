@@ -12,3 +12,7 @@ apps/mock-portal/data/uploads/
 apps/mock-portal/data/state.json
 apps/hospital-portal/data/state.json
 apps/hospital-portal/data/uploads/
+
+.vercel
+.env*
+!.env.example

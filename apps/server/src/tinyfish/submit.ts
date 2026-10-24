@@ -1,9 +1,7 @@
 // Submits the caregiver-approved response on the insurer portal. Scripted with Playwright in
 // a TinyFish remote browser rather than an AI agent: it is irreversible, so it does exactly the
 // approved steps with the exact approved files, and verifies the acknowledgement.
-import fs from "node:fs";
-import path from "node:path";
-import { uploadsDir } from "../db.js";
+import { readFile, saveFile } from "../files.js";
 import { createBrowserSession, deleteBrowserSession } from "./client.js";
 import { connect, gotoSignedIn, login, portalConfig } from "./portal.js";
 
@@ -30,7 +28,7 @@ const PORTAL_DOC_TYPE: Record<string, string> = {
 export interface SubmitResult {
   ackNo: string;
   filesListed: string[];
-  screenshot: string; // file name in uploadsDir
+  screenshot: string; // stored file name (see files.ts)
   submittedAt: string;
 }
 
@@ -59,7 +57,7 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
 
     progress(`Attaching ${input.files.length} approved file(s), one per row…`);
     for (const [i, f] of input.files.entries()) {
-      await page.setInputFiles(`[data-testid="file-${i}"]`, { name: f.name, mimeType: f.mimeType, buffer: fs.readFileSync(path.join(uploadsDir, f.storedAs)) });
+      await page.setInputFiles(`[data-testid="file-${i}"]`, { name: f.name, mimeType: f.mimeType, buffer: await readFile(f.storedAs) });
       await page.selectOption(`[data-testid="doc-type-${i}"]`, PORTAL_DOC_TYPE[f.docType] ?? "other");
     }
     await page.fill('[data-testid="remarks"]', input.responseText);
@@ -77,7 +75,7 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
 
     progress(`Acknowledgement ${ackNo} received; saving evidence…`);
     const screenshot = `evidence-${ackNo}.png`;
-    await page.screenshot({ path: path.join(uploadsDir, screenshot), fullPage: true });
+    await saveFile(screenshot, await page.screenshot({ fullPage: true }), "image/png");
     await browser.close().catch(() => undefined);
     return { ackNo, filesListed, screenshot, submittedAt: new Date().toISOString() };
   } finally {

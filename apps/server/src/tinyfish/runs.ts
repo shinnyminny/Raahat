@@ -1,36 +1,20 @@
 // Tracks long-running TinyFish work in the runs table so the UI can poll progress and a
 // live-view URL, and so results are applied even if nobody is watching.
 import crypto from "node:crypto";
-import { db } from "../db.js";
+import { waitUntil } from "@vercel/functions";
+import { store, type RunKind, type RunRow } from "../store.js";
 import { getAgentRun, startAgentRun, type AgentRunRequest } from "./client.js";
 import { agentSignInUrl, HandoffRequired } from "./portal.js";
 
 const signInHandoff = () =>
   new HandoffRequired("The insurer's website asked for a sign-in Raahat can't complete (for example an OTP sent to your mobile).");
 
-export type RunKind =
-  | "read_query" | "read_requirements" | "read_patient" | "fetch_hospital" | "submit" | "check_status" | "guidance";
-
-export interface RunRow {
-  id: string;
-  case_id: string | null;
-  kind: RunKind;
-  status: "RUNNING" | "COMPLETED" | "FAILED";
-  tinyfish_run_id: string | null;
-  streaming_url: string | null;
-  progress: string;
-  result: string | null;
-  error: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type { RunKind, RunRow } from "../store.js";
 
 const now = () => new Date().toISOString();
 
-export const getRun = (id: string) => db.prepare("SELECT * FROM runs WHERE id = ?").get(id) as RunRow | undefined;
-
-export const latestRun = (caseId: string, kind: RunKind) =>
-  db.prepare("SELECT * FROM runs WHERE case_id = ? AND kind = ? ORDER BY created_at DESC LIMIT 1").get(caseId, kind) as RunRow | undefined;
+export const getRun = async (id: string) => (await store()).getRun(id);
+export const latestRun = async (caseId: string, kind: RunKind) => (await store()).latestRun(caseId, kind);
 
 export const presentRun = (r: RunRow) => ({
   ...r,
@@ -38,49 +22,62 @@ export const presentRun = (r: RunRow) => ({
   result: r.result ? JSON.parse(r.result) : null,
 });
 
-function update(id: string, fields: Partial<RunRow>) {
-  const entries = Object.entries({ ...fields, updated_at: now() });
-  db.prepare(`UPDATE runs SET ${entries.map(([k]) => `${k} = ?`).join(", ")} WHERE id = ?`).run(
-    ...(entries.map(([, v]) => v ?? null) as (string | null)[]),
-    id
-  );
+// Writes to one run happen one after another, so progress, the live-view URL and the outcome
+// never overwrite each other.
+const queues = new Map<string, Promise<unknown>>();
+function queued<T>(id: string, fn: () => Promise<T>): Promise<T> {
+  const next = (queues.get(id) ?? Promise.resolve()).then(fn, fn);
+  queues.set(id, next.catch(() => undefined));
+  return next;
 }
+
+const update = (id: string, fields: Partial<RunRow>) =>
+  queued(id, async () => (await store()).updateRun(id, { ...fields, updated_at: now() }));
 
 export function addProgress(id: string, message: string) {
-  const run = getRun(id);
-  if (!run) return;
-  const progress = JSON.parse(run.progress) as string[];
-  if (progress.at(-1) !== message) update(id, { progress: JSON.stringify([...progress, message].slice(-12)) });
+  return queued(id, async () => {
+    const run = await getRun(id);
+    if (!run) return;
+    const progress = JSON.parse(run.progress) as string[];
+    if (progress.at(-1) !== message) {
+      await (await store()).updateRun(id, { progress: JSON.stringify([...progress, message].slice(-12)), updated_at: now() });
+    }
+  });
 }
 
-function createRun(kind: RunKind, caseId: string | null): string {
+async function createRun(kind: RunKind, caseId: string | null): Promise<string> {
   const id = `run_${crypto.randomUUID().slice(0, 8)}`;
-  db.prepare(
-    "INSERT INTO runs (id, case_id, kind, status, created_at, updated_at) VALUES (?, ?, ?, 'RUNNING', ?, ?)"
-  ).run(id, caseId, kind, now(), now());
+  const t = now();
+  await (await store()).insertRun({
+    id, case_id: caseId, kind, status: "RUNNING", tinyfish_run_id: null, streaming_url: null,
+    progress: "[]", result: null, error: null, created_at: t, updated_at: t,
+  });
   return id;
 }
 
 // Runs `work` in the background, recording its outcome. `work` reports progress through
 // the callback and returns the result to store; `onDone` applies it (e.g. to a case).
-export function startJob<T>(
+// When hosted, waitUntil keeps the function alive after the response until the work ends.
+export async function startJob<T>(
   kind: RunKind,
   caseId: string | null,
   work: (runId: string, progress: (msg: string) => void) => Promise<T>,
   hooks: { onDone?: (result: T) => void | Promise<void>; onFail?: (error: Error) => void | Promise<void> } = {}
-): string {
-  const id = createRun(kind, caseId);
-  (async () => {
+): Promise<string> {
+  const id = await createRun(kind, caseId);
+  waitUntil((async () => {
     try {
-      const result = await work(id, (msg) => addProgress(id, msg));
+      const result = await work(id, (msg) => void addProgress(id, msg));
       await hooks.onDone?.(result);
-      update(id, { status: "COMPLETED", result: JSON.stringify(result) });
+      await update(id, { status: "COMPLETED", result: JSON.stringify(result) });
     } catch (err) {
       console.error(`TinyFish ${kind} run ${id} failed:`, err);
-      update(id, { status: "FAILED", error: (err as Error).message });
+      await update(id, { status: "FAILED", error: (err as Error).message });
       await hooks.onFail?.(err as Error);
+    } finally {
+      queues.delete(id);
     }
-  })();
+  })());
   return id;
 }
 
@@ -106,7 +103,8 @@ export async function runAgent<T extends { loginRequired?: boolean }>(
     }
     progress("TinyFish agent started");
     const tfRunId = await startAgentRun(req);
-    update(runId, { tinyfish_run_id: tfRunId });
+    await update(runId, { tinyfish_run_id: tfRunId });
+    let stream: string | null = null;
 
     const started = Date.now();
     let pollFailures = 0;
@@ -121,7 +119,7 @@ export async function runAgent<T extends { loginRequired?: boolean }>(
         if (++pollFailures >= 5) throw err;
         continue;
       }
-      if (run.streaming_url) update(runId, { streaming_url: run.streaming_url });
+      if (run.streaming_url && run.streaming_url !== stream) await update(runId, { streaming_url: (stream = run.streaming_url) });
       const last = run.steps?.filter((s) => s.action).at(-1)?.action;
       if (last) progress(last);
       if (run.status === "FAILED" || run.status === "CANCELLED") {
