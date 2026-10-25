@@ -28,7 +28,7 @@ export function Stamps({ c }: { c: Case }) {
       <p className="fine">
         Stamped only with the insurer's own words.{checked && ` Last checked ${checked}.`}
       </p>
-      {c.ack_evidence && (
+      {c.ack_evidence?.screenshot && (
         <p className="fine">
           <a href={api.evidenceUrl(c.ack_evidence.screenshot)} target="_blank" rel="noreferrer">See the insurer's acknowledgement page</a>
         </p>

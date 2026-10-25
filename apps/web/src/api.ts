@@ -152,7 +152,7 @@ export interface Case {
   updated_at: string;
   portal_query_id: string | null;
   insurer_remark: string | null;
-  ack_evidence: { ackNo: string; screenshot: string; submittedAt: string; filesListed: string[] } | null;
+  ack_evidence: { ackNo: string; screenshot: string | null; submittedAt: string; filesListed: string[] } | null;
   created_at: string;
   requirements: Requirement[] | null;
   guidelines: { items: string[]; readAt: string; runId: string } | null;

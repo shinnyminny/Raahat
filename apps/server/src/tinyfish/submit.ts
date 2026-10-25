@@ -28,7 +28,7 @@ const PORTAL_DOC_TYPE: Record<string, string> = {
 export interface SubmitResult {
   ackNo: string;
   filesListed: string[];
-  screenshot: string; // stored file name (see files.ts)
+  screenshot: string | null; // stored file name (see files.ts), null if it couldn't be taken
   submittedAt: string;
 }
 
@@ -76,9 +76,16 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
 
     progress(`Acknowledgement ${ackNo} received; saving evidence…`);
     const screenshot = `evidence-${ackNo}.png`;
-    await saveFile(screenshot, await page.screenshot({ fullPage: true }), "image/png");
+    // The acknowledgement is already verified; the screenshot is extra evidence and must never fail the submit.
+    let screenshotFile: string | null = screenshot;
+    try {
+      await saveFile(screenshot, await page.screenshot({ fullPage: true, timeout: 15_000 }), "image/png");
+    } catch (err) {
+      progress("Couldn't save a screenshot of the acknowledgement; the acknowledgement number is recorded.");
+      screenshotFile = null;
+    }
     await browser.close().catch(() => undefined);
-    return { ackNo, filesListed, screenshot, submittedAt: new Date().toISOString() };
+    return { ackNo, filesListed, screenshot: screenshotFile, submittedAt: new Date().toISOString() };
   } finally {
     await deleteBrowserSession(session.session_id);
   }
