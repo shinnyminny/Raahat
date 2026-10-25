@@ -88,7 +88,7 @@ const MAX_WAIT_MS = 10 * 60 * 1000;
 // descriptions into the runs row. With `portalLogin`, the run starts from a short-lived signed
 // sign-in link to the insurer portal (the request's url is used as the landing page) and is
 // retried once with a fresh link if the agent still reports a login page.
-export async function runAgent<T extends { loginRequired?: boolean }>(
+export async function runAgent<T>(
   runId: string,
   request: AgentRunRequest,
   progress: (msg: string) => void,
@@ -127,10 +127,11 @@ export async function runAgent<T extends { loginRequired?: boolean }>(
       }
       if (run.status === "COMPLETED") {
         // COMPLETED means the browser worked, not that the goal succeeded.
-        const result = run.result as (T & { status?: string; reason?: string }) | null;
+        const result = run.result as (T & { status?: string; reason?: string; loginRequired?: boolean }) | null;
         if (!result || result.status === "failure") throw new Error(result?.reason || "The agent could not complete the task");
         if (portalLogin && result.loginRequired && attempt === 0) break; // retry with a fresh login
-        if (result.loginRequired) throw signInHandoff();
+        // Only a run that was meant to sign in can need the caregiver to sign in.
+        if (portalLogin && result.loginRequired) throw signInHandoff();
         return result;
       }
       if (Date.now() - started > MAX_WAIT_MS) throw new Error("TinyFish run timed out");

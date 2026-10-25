@@ -65,7 +65,8 @@ export async function submitResponse(input: SubmitInput, progress: (msg: string)
     await page.check('[data-testid="declaration"]');
 
     progress("Submitting the approved response…");
-    await Promise.all([page.waitForURL(/\/ack\//, { timeout: 60_000 }), page.click('[data-testid="respond-submit"]')]);
+    // Wait for the acknowledgement's content, not every stylesheet and font on the page.
+    await Promise.all([page.waitForURL(/\/ack\//, { timeout: 90_000, waitUntil: "domcontentloaded" }), page.click('[data-testid="respond-submit"]')]);
 
     const ackNo = (await page.textContent('[data-testid="ack-no"]'))?.trim();
     if (!ackNo) throw new Error("No acknowledgement number on the insurer's page");

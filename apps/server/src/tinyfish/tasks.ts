@@ -188,7 +188,6 @@ export function docTypeForRequirement(document: string, details = ""): DocType {
 
 // The patient and admission as the hospital's records website shows them.
 export interface HospitalPatient {
-  loginRequired?: boolean;
   found: boolean;
   name: string | null;
   uhid: string | null;
@@ -225,7 +224,6 @@ export function readPatientTask(patientName: string, admittedOn: string | null, 
     output_schema: {
       type: "object",
       properties: {
-        loginRequired,
         found: { type: "boolean" },
         name: { type: "string", nullable: true },
         uhid: { type: "string", nullable: true },

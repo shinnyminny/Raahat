@@ -44,7 +44,7 @@ export async function login(page: Page) {
   await page.goto(`${url}/login`, { waitUntil: "domcontentloaded" });
   await page.fill("#policyNo", policyNo);
   await page.fill("#password", password);
-  await Promise.all([page.waitForURL(/\/(dashboard|login\/otp)/, { timeout: 30_000 }), page.click('[data-testid="login-submit"]')]);
+  await Promise.all([page.waitForURL(/\/(dashboard|login\/otp)/, { timeout: 30_000, waitUntil: "domcontentloaded" }), page.click('[data-testid="login-submit"]')]);
   if (page.url().includes("/login/otp")) {
     throw new HandoffRequired("The insurer's website sent a one-time password (OTP) to your registered mobile. Raahat never reads or enters OTPs.");
   }
