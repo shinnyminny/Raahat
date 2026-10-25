@@ -136,3 +136,14 @@ test("a discharge prescription is not taken for a discharge summary by its file 
   assert.equal(classifyByName("discharge_prescription.pdf"), "pharmacy_bill");
   assert.equal(classifyByName("discharge_summary.pdf"), "discharge_summary");
 });
+
+test("files named in the insurer's remark are the rejected ones, each with its own words", async () => {
+  const { remarkNamesFiles } = await import("./routes.js");
+  const names = ["discharge_summary.pdf", "itemised_final_bill_provisional.pdf", "payment_receipt.pdf"];
+  assert.deepEqual(
+    remarkNamesFiles("itemised_final_bill_provisional.pdf: Provisional print, not signed and stamped by the hospital.", names),
+    [{ fileName: "itemised_final_bill_provisional.pdf", remark: "Provisional print, not signed and stamped by the hospital." }],
+  );
+  assert.equal(remarkNamesFiles("payment_receipt.pdf: Blurred. discharge_summary.pdf: Wrong patient.", names).length, 2);
+  assert.deepEqual(remarkNamesFiles("Please resubmit the bill.", names), []);
+});

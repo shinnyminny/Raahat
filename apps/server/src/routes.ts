@@ -412,6 +412,19 @@ api.post("/cases/:id/submit", h(async (req, res) => {
   res.status(202).json({ case: present((await getCase(c.id))!), runId });
 }));
 
+// The files a remark names, each with the words that follow its name up to the next named file.
+export function remarkNamesFiles(remark: string, names: string[]): { fileName: string; remark: string }[] {
+  const hits = names
+    .map((name) => ({ name, at: remark.indexOf(name) }))
+    .filter((h) => h.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  return hits.map((h, i) => {
+    const end = i + 1 < hits.length ? hits[i + 1].at : remark.length;
+    const words = remark.slice(h.at + h.name.length, end).replace(/^\s*[:\-–]\s*/, "").trim();
+    return { fileName: h.name, remark: words || remark };
+  });
+}
+
 // Records what the insurer's site shows, verbatim. Only explicit query wording moves the case.
 async function applyInsurerStatus(
   caseId: string,
@@ -439,7 +452,10 @@ async function applyInsurerStatus(
     // Only names of files in this submission count; if the agent listed none of them, nothing
     // is assumed accepted.
     const sameFile = (r: { fileName: string }, d: { name: string }) => r.fileName.trim() === d.name || d.name.includes(r.fileName.trim());
-    const named = (s.rejectedDocuments ?? []).filter((r) => r.fileName?.trim() && sent.some((d) => sameFile(r, d)));
+    let named = (s.rejectedDocuments ?? []).filter((r) => r.fileName?.trim() && sent.some((d) => sameFile(r, d)));
+    // If the agent missed the per-file table, the insurer's remark may still name the files
+    // ("<file>: <reason>"); quote each file's part of it.
+    if (!named.length && observed.insurer_remark) named = remarkNamesFiles(observed.insurer_remark, sent.map((d) => d.name));
     const rejections = { ...(parse(c.rejections) ?? {}) } as Record<string, string | null>;
     const accepted = new Set<string>(parse(c.accepted_document_ids) ?? []);
     const rejectedIds = new Set<string>(parse(c.rejected_document_ids) ?? []);
